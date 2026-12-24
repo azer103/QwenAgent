@@ -1,0 +1,28 @@
+# Everything is ignored unless it is listed here, so conversations, settings and the phone key in data/ can never be published.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/README.fr.md
+!/AGENTS.md
+!/LICENSE
+!/THIRD_PARTY.md
+!/server.js
+!/index.html
+!/icon.ico
+!/icon.png
+!/QwenAgent.vbs
+!/Microsoft.Web.WebView2.Core.dll
+!/Microsoft.Web.WebView2.WinForms.dll
+!/WebView2Loader.dll
+!/install.ps1
+!/install/
+!/native/
+!/docs/
+!/skills/
+/skills/*
+!/skills/debogage/
+!/skills/resume-fichier/
+
+# built by install.ps1
+/QwenAgent.exe
