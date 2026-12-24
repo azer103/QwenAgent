@@ -69,7 +69,12 @@ dis-moi ce qu'elle donne, et demande-moi avant de télécharger les 36 Go.
 
 <img src="docs/speed.svg" width="800" alt="Vitesse moyenne de 56 à 120 tokens par seconde, texte long en français de 73 à 104">
 
-« Before », c'est le même moteur et le même modèle sans ces réglages. Le code va plus vite que le texte : un fichier HTML de 2 500 tokens est sorti à 152 tokens/s. Un autre PC donnera d'autres chiffres.
+« Before », c'est le même moteur et le même modèle sans ces réglages. Le code va plus vite que le texte : un fichier HTML de 2 500 tokens est sorti à 152 tokens/s. La vitesse dépend aussi de la mémoire graphique libre et des changements de sujet :
+
+- Une installation neuve faite avec `install.ps1` a donné 103 à 106 tokens/s de moyenne sur un petit test de trois demandes.
+- En alternant code et français à chaque message, avec environ 1 Go de la carte pris par d'autres programmes : 79 tokens/s, contre 44 avant.
+
+Un autre PC donnera d'autres chiffres.
 
 Le modèle a 10 240 experts, et environ un tiers seulement tient dans 8 Go. Trois choses compensent :
 
@@ -86,7 +91,7 @@ Le troisième point est une approximation, donc la qualité a été mesurée aus
 | Fautes de français pour 1 000 mots | 6,1 | 6,5 |
 | Réponses parties en boucle | 0 sur 12 | 0 sur 60 |
 
-C'est un petit test : il ne montrerait pas une petite baisse. Les très longues sessions d'agent n'ont pas été testées, et Strata prévient que ce type de réglage peut y causer des répétitions. Pour couper l'approximation, mets `STRATA_ROUTE_PRIOR` et `STRATA_ROUTE_TAIL_SKIP` à `"0"` dans le `strata.json` à côté du modèle. Le texte en français tourne alors à environ 71 tokens/s.
+C'est un petit test : il ne montrerait pas une petite baisse. Avec les deux réglages, ce modèle en 2 bits glisse parfois un caractère chinois dans un texte français ; avec les réglages rapides, une réponse donnée juste après du code s'est terminée en chinois. Les très longues sessions d'agent n'ont pas été testées, et Strata prévient que ce type de réglage peut y causer des répétitions. Pour couper l'approximation, mets `STRATA_ROUTE_PRIOR` et `STRATA_ROUTE_TAIL_SKIP` à `"0"` dans le `strata.json` à côté du modèle. Le texte en français tourne alors à environ 71 tokens/s.
 
 ## Bon à savoir
 
@@ -106,11 +111,12 @@ C'est un petit test : il ne montrerait pas une petite baisse. Les très longues 
 |---|---|
 | Le modèle ne démarre pas | Lis `data/app.log` et `data/strata.log`. Ferme les jeux et les programmes qui utilisent la carte. |
 | C'est plus lent que prévu | Navigateurs, Discord et fonds d'écran animés prennent de la mémoire graphique. Ferme-les, puis redémarre le modèle. |
+| Un téléchargement n'avance plus | Fais Ctrl+C et relance `install.ps1`. Il reprend où il s'était arrêté. |
 | Le port 8080 est pris | Change l'adresse dans **Réglages > Moteur**, par exemple `http://127.0.0.1:8085`. |
 | Les réponses se répètent | Coupe l'approximation, voir [Vitesse](#vitesse). |
-| Tout enlever | Supprime ce dossier, `%LOCALAPPDATA%\Strata`, et `qwen4-35b-a3b*` dans `~/.lmstudio/models` et `~/.lmstudio/packs`. |
+| Tout enlever | Supprime ce dossier, `%LOCALAPPDATA%\Strata`, `~/.lmstudio/dflash2`, et `qwen4-35b-a3b*` dans `~/.lmstudio/models` et `~/.lmstudio/packs`. |
 
-Les parties de l'installateur ont été testées séparément, mais l'installation complète de 36 Go n'a pas été faite de zéro sur un deuxième PC. Si la tienne échoue, ouvre une issue avec les dernières lignes affichées.
+L'installation complète a été faite de zéro dans un dossier utilisateur vide, sur le PC décrit plus haut, mais pas encore sur un autre. Si la tienne échoue, ouvre une issue avec les dernières lignes affichées.
 
 ## Crédits
 

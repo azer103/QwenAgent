@@ -11,7 +11,7 @@ Windows 10/11 with an NVIDIA card. Run everything from the repository folder, wi
 3. Ask the user before going on: about 36 GB are downloaded, 60 GB must be free, and the model is uncensored.
 4. After they say yes, run this in the background, because it lasts as long as the download:
    `powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Yes`
-   If it fails, read its last lines, fix the cause and run the same command again. Finished steps are kept.
+   If it fails, read its last lines, fix the cause and run the same command again. Finished steps are kept. If a download shows no progress for several minutes, stop the installer and run it again.
 5. Verify:
    - start `QwenAgent.exe`
    - poll `http://127.0.0.1:7777/api/ping` until `llama` is `ready`; if it is `error`, the reason is in the `error` field

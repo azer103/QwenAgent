@@ -42,7 +42,9 @@ const LABELS = [[/Qwen4-35B/i, 'Qwen4 35B', 'le plus fort'], [/Ornith-1\.5-9B/i,
 function listModels() {
   const root = path.join(LMS, 'models'); let files = [];
   try { files = fs.readdirSync(root, { recursive: true }); } catch {}
-  return files.filter(f => /\.gguf$/i.test(f) && !/mmproj|imatrix|-000(?!01)\d\d-of-/i.test(f)).map(f => {
+  // À côté d'un strata.json, le -00001-of- est le fichier d'origine du même modèle : ne pas le lister deux fois.
+  const double = f => /-00001-of-/i.test(f) && files.includes(path.join(path.dirname(f), 'strata.json'));
+  return files.filter(f => /\.gguf$/i.test(f) && !/mmproj|imatrix|-000(?!01)\d\d-of-/i.test(f) && !double(f)).map(f => {
     const p = path.join(root, f), l = LABELS.find(([re]) => re.test(f));
     return { path: p, name: l?.[1] || path.basename(f, '.gguf'), hint: l?.[2] || '', size: fs.statSync(p).size };
   }).sort((a, b) => b.size - a.size);

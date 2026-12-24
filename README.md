@@ -74,7 +74,12 @@ tell me what it says, and ask me before the 36 GB download.
 
 <img src="docs/speed.svg" width="800" alt="Average speed 56 to 120 tokens per second, long French prose 73 to 104">
 
-"Before" is the same engine and the same model without these settings. Code goes faster than prose: a 2,500-token HTML file came out at 152 tok/s. Another PC will give other numbers.
+"Before" is the same engine and the same model without these settings. Code goes faster than prose: a 2,500-token HTML file came out at 152 tok/s. The speed also moves with free graphics memory and with topic changes:
+
+- A fresh install made with `install.ps1` averaged 103 to 106 tok/s on a short three-prompt test.
+- Switching between code and French at every message, with about 1 GB of the card used by other programs, gave 79 tok/s, against 44 before.
+
+Another PC will give other numbers.
 
 The model has 10,240 experts and only about a third of them fit in 8 GB. Three things make up for that:
 
@@ -91,7 +96,7 @@ The third is an approximation, so quality was measured too:
 | French spelling errors per 1,000 words | 6.1 | 6.5 |
 | Replies stuck in a loop | 0 of 12 | 0 of 60 |
 
-This is a small test: it would not show a small loss. Very long agent sessions were not tested, and Strata warns that this kind of setting can cause repetition there. To turn the approximation off, set `STRATA_ROUTE_PRIOR` and `STRATA_ROUTE_TAIL_SKIP` to `"0"` in the `strata.json` next to the model. French prose then runs at about 71 tok/s.
+This is a small test: it would not show a small loss. With both setups, this 2-bit model sometimes drops a Chinese character into French text; with the fast settings, one reply right after a coding task ended in Chinese. Very long agent sessions were not tested, and Strata warns that this kind of setting can cause repetition there. To turn the approximation off, set `STRATA_ROUTE_PRIOR` and `STRATA_ROUTE_TAIL_SKIP` to `"0"` in the `strata.json` next to the model. French prose then runs at about 71 tok/s.
 
 ## Good to know
 
@@ -111,11 +116,12 @@ This is a small test: it would not show a small loss. Very long agent sessions w
 |---|---|
 | The model does not start | Read `data/app.log` and `data/strata.log`. Close games and other programs that use the card. |
 | It is slower than expected | Browsers, Discord and animated wallpapers take graphics memory. Close them, then restart the model. |
+| A download stops moving | Press Ctrl+C and run `install.ps1` again. It continues where it stopped. |
 | Port 8080 is taken | Change the address in **Réglages > Moteur**, for example `http://127.0.0.1:8085`. |
 | Replies repeat themselves | Turn off the approximation, see [Speed](#speed). |
-| Remove everything | Delete this folder, `%LOCALAPPDATA%\Strata`, and `qwen4-35b-a3b*` in `~/.lmstudio/models` and `~/.lmstudio/packs`. |
+| Remove everything | Delete this folder, `%LOCALAPPDATA%\Strata`, `~/.lmstudio/dflash2`, and `qwen4-35b-a3b*` in `~/.lmstudio/models` and `~/.lmstudio/packs`. |
 
-The parts of the installer were tested separately, but the full 36 GB install has not been run from zero on a second PC. If yours fails, open an issue with the last lines on screen.
+The full install was run from zero in an empty user folder on the PC described above, not yet on another one. If yours fails, open an issue with the last lines on screen.
 
 ## Credits
 
