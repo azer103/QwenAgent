@@ -8,7 +8,7 @@
 
 [Installer](#installer) · [Installer avec un agent IA](#installer-avec-un-agent-ia) · [Vitesse](#vitesse) · [Problèmes](#problèmes) · [English](README.md)
 
-<img src="docs/screenshot.png" width="900" alt="QwenAgent écrit et teste un jeu Snake dans un seul fichier HTML">
+<img src="docs/screenshot.png" width="900" alt="QwenAgent ajoute un bouton de réservation au site d’une boulangerie et le teste dans le navigateur intégré">
 
 </div>
 
@@ -18,9 +18,11 @@ QwenAgent lit et modifie tes fichiers, lance des commandes, teste les pages web 
 
 - **Travaille dans un dossier :** lit, écrit, modifie, cherche, lance PowerShell, et demande avant d'agir sauf si tu lui dis le contraire.
 - **Vérifie son travail :** ouvre la page qu'il vient d'écrire dans un vrai navigateur et lit les erreurs JavaScript.
+- **Tout dans une fenêtre :** à côté de la conversation, un navigateur qui reprend tes connexions, tes favoris et ton historique de Firefox (jamais tes mots de passe enregistrés), des terminaux, les fichiers du projet, ce qui a changé et les tâches. L'agent peut se servir du navigateur et lire ton terminal.
+- **Revient en arrière :** il garde chaque fichier tel qu'il était avant une demande, et un clic y ramène. Mode plan, sous-agents, tâches prévues, commandes « / » et crochets y sont aussi.
 - **Tient la distance :** 64k tokens de contexte, résumés tout seuls quand ça se remplit.
 - **S'étend :** connecteurs MCP, skills (un dossier avec un `SKILL.md`) et leçons gardées pour la prochaine fois.
-- **Te suit :** pilote-le depuis ton téléphone sur le même Wi-Fi.
+- **Te suit :** la même interface sur ton téléphone, navigateur et terminal compris, sur le même Wi-Fi.
 - **Reste léger :** un serveur Node.js sans paquet npm et une petite fenêtre native. Le modèle se décharge après 10 minutes sans rien faire.
 
 ## Installer
@@ -31,7 +33,7 @@ QwenAgent lit et modifie tes fichiers, lance des commandes, teste les pages web 
 | Carte NVIDIA, 8 Go ou plus | RTX 3070 Ti portable, 8 Go |
 | 16 Go de RAM | 16 Go DDR5 |
 | 60 Go libres, sur un SSD | SSD NVMe |
-| [Node.js](https://nodejs.org) 20 ou plus | Node.js 26 |
+| [Node.js](https://nodejs.org) 22.13 ou plus | Node.js 26 |
 
 **1.** Récupère le code, ou fais **Code > Download ZIP** et décompresse.
 

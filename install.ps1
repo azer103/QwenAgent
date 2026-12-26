@@ -20,7 +20,7 @@ Step 'Checking this PC'
 $node = Get-Command node -ErrorAction SilentlyContinue
 if (-not $node) { Die 'Node.js is missing. Install it with:  winget install OpenJS.NodeJS.LTS  then open a new terminal and run this again.' }
 $nodeVersion = (& node --version).TrimStart('v')
-if ([version]$nodeVersion -lt [version]'20.0') { Die "Node.js $nodeVersion is too old: version 20 or newer is needed (winget upgrade OpenJS.NodeJS.LTS)." }
+if ([version]$nodeVersion -lt [version]'22.13') { Die "Node.js $nodeVersion is too old: version 22.13 or newer is needed (winget upgrade OpenJS.NodeJS.LTS)." }
 Ok "Node.js $nodeVersion"
 if (-not $AppOnly) {
     $smi = Get-Command nvidia-smi -ErrorAction SilentlyContinue

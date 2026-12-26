@@ -13,7 +13,7 @@
 
 [Install](#install) · [Install with an AI agent](#install-with-an-ai-agent) · [Speed](#speed) · [Problems](#problems) · [Français](README.fr.md)
 
-<img src="docs/screenshot.png" width="900" alt="QwenAgent writing and testing a Snake game in one HTML file">
+<img src="docs/screenshot.png" width="900" alt="QwenAgent adds a booking button to a bakery site and tests it in the built-in browser">
 
 </div>
 
@@ -23,9 +23,11 @@ QwenAgent reads and edits your files, runs commands, tests the web pages it writ
 
 - **Works in a folder:** reads, writes, edits, searches, runs PowerShell, and asks before it touches anything unless you tell it not to.
 - **Checks its own work:** opens the page it just wrote in a real browser and reads the JavaScript errors.
+- **Everything in one window:** next to the conversation, a browser that takes over your Firefox sign-ins, bookmarks and history (never your saved passwords), terminals, the project's files, what changed, and the tasks. The agent can use the browser and read your terminal.
+- **Lets you go back:** it keeps each file as it was before a request, and one click returns there. Plan mode, sub-agents, scheduled tasks, slash commands and hooks are there too.
 - **Keeps going:** 64k tokens of context, summarized automatically when it fills up.
 - **Extends:** MCP connectors, skills (a folder with a `SKILL.md`), and lessons it saves for next time.
-- **Follows you:** control it from your phone on the same Wi-Fi.
+- **Follows you:** the same interface on your phone, browser and terminal included, on the same Wi-Fi.
 - **Stays light:** one Node.js server with no npm packages, and a small native window. The model unloads after 10 idle minutes.
 
 ## Install
@@ -36,7 +38,7 @@ QwenAgent reads and edits your files, runs commands, tests the web pages it writ
 | NVIDIA card, 8 GB or more | RTX 3070 Ti Laptop, 8 GB |
 | 16 GB of RAM | 16 GB DDR5 |
 | 60 GB free, on an SSD | NVMe SSD |
-| [Node.js](https://nodejs.org) 20 or newer | Node.js 26 |
+| [Node.js](https://nodejs.org) 22.13 or newer | Node.js 26 |
 
 **1.** Get the code, or use **Code > Download ZIP** and unzip it.
 

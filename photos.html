@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tri des photos</title><link rel="icon" href="/icon.png">
+<style>
+:root{--bg:#1f1f21;--side:#19191b;--card:#262629;--hover:#2c2c30;--sel:#333338;--line:#313136;--line2:#3a3a40;--txt:#ececee;--mut:#9a9aa1;--acc:#7aa2f7;--err:#e5605a;font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--txt)} p,h1,h2,ol{margin:0} a{color:var(--acc)}
+button,input{font:inherit;color:inherit} button{cursor:pointer} :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{padding:8px 14px;border-radius:8px;background:var(--card);border:1px solid var(--line2)} .btn:hover{background:var(--hover)} .btn:disabled{opacity:.45;cursor:default}
+.pri{background:var(--acc);border-color:var(--acc);color:#0f1218;font-weight:600} .pri:hover{background:#94b5fa} .danger{background:var(--err);border-color:var(--err);color:#1c0504;font-weight:600} .danger:hover{background:#ef7f7a}
+header,#corps{max-width:1240px;margin:0 auto;padding:0 28px} header{padding-top:22px;padding-bottom:20px}
+header>a{text-decoration:none;color:var(--mut)} header>a:hover{color:var(--txt)} h1{font-size:26px;font-weight:600;margin:14px 0 4px;letter-spacing:-.01em} .mut{color:var(--mut)}
+.l{display:flex;gap:10px;align-items:center;flex-wrap:wrap} #ou{margin-top:18px} #ou code{font:inherit;background:var(--side);border:1px solid var(--line);border-radius:8px;padding:8px 12px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#aide{background:var(--card);border-radius:12px;padding:20px 24px;margin-top:20px;max-width:720px} #aide h2{font-size:17px;margin-bottom:8px} #aide ol{padding-left:20px;display:grid;gap:6px}
+#avance{margin-top:18px;max-width:720px} progress{appearance:none;width:100%;height:6px;border:0;border-radius:3px;background:var(--sel);overflow:hidden;display:block;margin-bottom:8px} progress::-webkit-progress-bar{background:var(--sel)} progress::-webkit-progress-value{background:var(--acc)}
+#erreur{color:var(--err);margin-top:14px}
+#outils{justify-content:space-between;padding:14px 0;border-top:1px solid var(--line);margin-bottom:6px} fieldset{border:0;padding:0;margin:0;display:flex;background:var(--side);border-radius:9px;padding:3px} fieldset label{padding:5px 13px;border-radius:7px;color:var(--mut);cursor:pointer} fieldset label:has(:checked){background:var(--sel);color:var(--txt)} fieldset label:has(:focus-visible){outline:2px solid var(--acc)} fieldset input{position:absolute;opacity:0}
+#grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;padding-bottom:120px}
+.ph{position:relative;border-radius:10px;overflow:hidden;background:var(--card);aspect-ratio:1} .ph:has(:checked){outline:3px solid var(--acc)}
+.voir{position:absolute;inset:0;border:0;padding:0;background:none;width:100%} .voir:focus-visible{outline-offset:-3px} .voir img{width:100%;height:100%;object-fit:cover;filter:blur(9px);transform:scale(1.15);display:block}
+.voir span{position:absolute;inset:auto 0 0;padding:26px 12px 9px;text-align:left;font-size:13.5px;background:linear-gradient(transparent,rgba(0,0,0,.72))}
+.ph label{position:absolute;top:0;right:0;padding:10px;cursor:pointer} input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc);margin:0;display:block;cursor:pointer}
+#barre{position:fixed;inset:auto 0 0;background:var(--side);border-top:1px solid var(--line);padding:14px 28px} #barre .l{max-width:1184px;margin:0 auto} #barre b{margin-right:auto}
+dialog{background:var(--card);color:var(--txt);border:1px solid var(--line2);border-radius:14px;padding:24px} dialog::backdrop{background:rgba(10,10,12,.86)}
+#grand{padding:0;border:0;background:none;width:100vw;height:100vh;max-width:none;max-height:none;overflow:hidden} #grand[open]{display:grid;grid-template-rows:minmax(0,1fr) auto} #grand>div:first-child{display:grid;place-items:center;min-height:0;padding:24px} #grand img{max-width:100%;max-height:100%;min-height:0;object-fit:contain} #grand .l{background:var(--side);padding:14px 28px} #grand label{display:flex;gap:10px;align-items:center;cursor:pointer} #quoi{margin-right:auto}
+#sur{max-width:500px} #sur h2{font-size:20px;margin-bottom:10px} #sur p+p{margin-top:10px} #sur .l{margin-top:20px;justify-content:flex-end}
+</style></head><body>
+<header><a href="/">Retour à QwenAgent</a><h1>Tri des photos</h1><p class="mut">Je repère les photos de nu, tu choisis lesquelles supprimer. L'analyse se fait sur ce PC.</p>
+  <div class="l" id="ou"><code id="dossier"></code><button class="btn" id="choisir">Choisir un dossier</button><button class="btn pri" id="go">Analyser</button><button class="btn" id="arreter" hidden>Arrêter</button></div>
+  <section id="aide" hidden><h2>Relier tes photos iCloud</h2><ol><li>Installe <a href="https://apps.microsoft.com/detail/9PKTQ5699M62" target="_blank" rel="noopener">iCloud pour Windows</a> depuis le Microsoft Store.</li><li>Connecte-toi dans l'appli d'Apple et active Photos.</li><li>Quand tes photos apparaissent dans l'Explorateur, reviens ici. Si le dossier n'est pas trouvé tout seul, choisis-le.</li></ol></section>
+  <div id="avance" role="status" hidden><progress id="barreA"></progress><p class="mut" id="ouen"></p></div><p id="erreur" role="alert"></p></header>
+<div id="corps"><div class="l" id="outils" hidden><p><b id="combien"></b></p><div class="l"><fieldset aria-label="Quelles photos montrer"><label><input type="radio" name="s" value=".8">Les plus sûres</label><label><input type="radio" name="s" value=".4" checked>Probables</label><label><input type="radio" name="s" value=".2">Avec les doutes</label></fieldset><button class="btn" id="tout">Tout cocher</button></div></div><div id="grille"></div></div>
+<div id="barre" hidden><div class="l"><b id="nb"></b><button class="btn" id="rien">Tout décocher</button><button class="btn danger" id="jeter">Supprimer…</button></div></div>
+<dialog id="grand" aria-label="Photo"><div><img id="im" alt=""></div><div class="l"><p id="quoi"></p><label><input type="checkbox" id="coche">À supprimer</label><button class="btn" id="avant">Précédente</button><button class="btn" id="apres">Suivante</button><button class="btn pri" id="fermer">Fermer</button></div></dialog>
+<dialog id="sur" aria-labelledby="titre"><h2 id="titre"></h2><p id="t1"></p><p id="t2" class="mut"></p><div class="l"><button class="btn" id="non">Annuler</button><button class="btn danger" id="oui"></button></div></dialog>
+<script>
+const $ = s => document.querySelector(s), api = async (p, b) => { const r = await fetch(p, b && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }), j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
+const s = (n, x = 'photo') => `${n.toLocaleString('fr-FR')} ${x}${n > 1 ? 's' : ''}`, essaie = f => async () => { $('#erreur').textContent = ''; try { await f(); } catch (e) { $('#erreur').textContent = e.message; } };
+const jour = x => new Date(x.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }), cochees = new Set(); let e = null, vues = [], ici = 0, choisi = '';
+const seuil = () => +$('[name=s]:checked').value, src = (x, g) => `/api/photos/image?k=${x.k}${g ? '&grand' : ''}`;
+async function charge() { e = await api('/api/photos'); dessine(); clearTimeout(charge.t); if (e.marche) charge.t = setTimeout(() => charge().catch(() => {}), 1000); }
+function dessine() {
+  const d = choisi || e.dossier; $('#dossier').textContent = d; $('#dossier').hidden = !d; $('#aide').hidden = !!d || e.marche; $('#go').hidden = e.marche || !d; $('#go').textContent = e.arret || e.erreur ? 'Reprendre' : e.total && !choisi ? 'Analyser à nouveau' : 'Analyser'; $('#choisir').hidden = e.marche; $('#arreter').hidden = !e.marche;
+  $('#avance').hidden = !e.marche && !e.total && !e.erreur; $('#barreA').hidden = !e.marche; if (e.total) { $('#barreA').max = e.total; $('#barreA').value = e.n; } else $('#barreA').removeAttribute('value');
+  $('#ouen').textContent = e.marche ? e.total ? `${s(e.n)} sur ${e.total.toLocaleString('fr-FR')}` : 'Je prépare l\'analyse…' : (e.total ? `${s(e.n)} sur ${e.total.toLocaleString('fr-FR')} analysée${e.n > 1 ? 's' : ''}.` : e.erreur ? '' : 'Aucune photo dans ce dossier.') + (e.rates ? ` ${s(e.rates)} illisible${e.rates > 1 ? 's' : ''}, à vérifier toi-même.` : '');
+  if (e.erreur) $('#erreur').textContent = e.erreur;
+  vues = e.liste.filter(x => x.score >= seuil()); const la = new Set(vues.map(x => x.k)); for (const k of cochees) if (!la.has(k)) cochees.delete(k); // jamais cochée sans être visible
+  $('#outils').hidden = !e.total; $('#combien').textContent = vues.length ? `${s(vues.length)} repérée${vues.length > 1 ? 's' : ''}` : e.marche ? 'Rien de repéré pour l\'instant' : 'Rien de repéré à ce niveau'; $('#tout').hidden = !vues.length;
+  const g = $('#grille'), deja = new Map([...g.children].map(c => [c.dataset.k, c])); for (const [k, c] of deja) if (!la.has(k)) c.remove();
+  let suivant = g.firstElementChild; for (const x of vues) { const c = deja.get(x.k) || carte(x); if (c === suivant) suivant = suivant.nextElementSibling; else g.insertBefore(c, suivant); }
+  compte();
+}
+function carte(x) {
+  const c = document.createElement('div'), b = document.createElement('button'), i = document.createElement('img'), t = document.createElement('span'), l = document.createElement('label'), k = document.createElement('input'); c.className = 'ph'; c.dataset.k = x.k;
+  b.className = 'voir'; b.ariaLabel = `Voir la photo du ${jour(x)}`; i.loading = 'lazy'; i.alt = ''; i.src = src(x); t.textContent = jour(x); b.append(i, t); b.onclick = () => ouvre(vues.findIndex(v => v.k === x.k));
+  k.type = 'checkbox'; k.ariaLabel = `Supprimer la photo du ${jour(x)}`; k.onchange = () => coche(x.k, k.checked); l.append(k); c.append(b, l); return c;
+}
+const coche = (k, v) => { v ? cochees.add(k) : cochees.delete(k); compte(); };
+function compte() { for (const c of $('#grille').children) c.querySelector('input').checked = cochees.has(c.dataset.k); $('#barre').hidden = !cochees.size; $('#nb').textContent = `${s(cochees.size)} cochée${cochees.size > 1 ? 's' : ''}`; $('#jeter').disabled = e.marche; $('#jeter').textContent = e.marche ? 'Attends la fin de l\'analyse' : 'Supprimer…'; }
+function ouvre(i) { if (!vues.length) return; ici = (i + vues.length) % vues.length; const x = vues[ici]; $('#im').removeAttribute('src'); $('#im').src = src(x, true); $('#im').alt = `Photo du ${jour(x)}`; $('#quoi').textContent = `${jour(x)}, ${x.nom}. Sûr à ${Math.round(x.score * 100)} %`; $('#coche').checked = cochees.has(x.k); if (!$('#grand').open) $('#grand').showModal(); }
+$('#coche').onchange = () => coche(vues[ici].k, $('#coche').checked); $('#avant').onclick = () => ouvre(ici - 1); $('#apres').onclick = () => ouvre(ici + 1); $('#fermer').onclick = () => $('#grand').close(); $('#grand').onclose = () => $('#im').removeAttribute('src');
+$('#grand').onkeydown = v => { if (v.key === 'ArrowLeft') ouvre(ici - 1); else if (v.key === 'ArrowRight') ouvre(ici + 1); };
+$('#tout').onclick = () => { for (const x of vues) cochees.add(x.k); compte(); }; $('#rien').onclick = () => { cochees.clear(); compte(); }; document.querySelectorAll('[name=s]').forEach(r => r.onchange = dessine);
+$('#choisir').onclick = essaie(async () => { const r = await api('/api/pickfolder', { start: choisi || e.dossier }); if (r.path) { choisi = r.path === e.dossier ? '' : r.path; dessine(); } });
+$('#go').onclick = essaie(async () => { await api('/api/photos/analyse', { dossier: choisi || e.dossier }); choisi = ''; await charge(); }); $('#arreter').onclick = essaie(() => api('/api/photos/arrete', {}));
+$('#jeter').onclick = () => { const n = cochees.size, i = e.icloud; $('#titre').textContent = `Supprimer ${s(n)} ?`; $('#oui').textContent = `Supprimer ${s(n)}`; $('#t1').textContent = (n > 1 ? 'Elles vont' : 'Elle va') + ' dans la Corbeille de Windows' + (i ? `, et iCloud devrait aussi ${n > 1 ? 'les' : 'l\''} enlever de ton iPhone et de tes autres appareils.` : '.');
+  $('#t2').textContent = (i && n > 1 ? 'La première fois, essaie avec une seule photo et regarde sur ton iPhone si elle est bien partie. ' : '') + `Pour ${n > 1 ? 'qu\'elles disparaissent' : 'qu\'elle disparaisse'} pour de bon, vide ensuite la Corbeille${i ? ', et l\'album « Supprimés récemment » de ton iPhone' : ''}.`; $('#sur').showModal(); $('#non').focus(); };
+$('#non').onclick = () => $('#sur').close();
+$('#oui').onclick = essaie(async () => { $('#oui').disabled = true; try { const r = await api('/api/photos/supprime', { k: [...cochees] }); cochees.clear(); await charge(); $('#ouen').textContent = `${s(r.ok)} à la Corbeille${r.videos ? `, avec ${s(r.videos, 'vidéo')} Live` : ''}.`; if (r.rates) $('#erreur').textContent = `${s(r.rates)} pas supprimée${r.rates > 1 ? 's' : ''} : modifiée depuis l'analyse, ouverte ailleurs, ou sur un disque sans Corbeille.`; } finally { $('#oui').disabled = false; $('#sur').close(); } });
+charge().catch(x => $('#erreur').textContent = x.message);
+</script></body></html>

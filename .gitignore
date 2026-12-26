@@ -8,7 +8,16 @@
 !/LICENSE
 !/THIRD_PARTY.md
 !/server.js
+!/commun.js
 !/index.html
+!/qwen.css
+!/qwen.js
+!/panneaux.js
+!/terminal.js
+!/atelier.js
+!/navigateur.js
+!/photos.js
+!/photos.html
 !/icon.ico
 !/icon.png
 !/QwenAgent.vbs
@@ -26,3 +35,5 @@
 
 # built by install.ps1
 /QwenAgent.exe
+/Terminal.exe
+__pycache__/

@@ -32,11 +32,26 @@ Do not close the user's programs to free graphics memory, and do not turn on pho
 | File | Role |
 |---|---|
 | `server.js` | everything on the server: engine start, agent loop, tools, MCP, phone access |
-| `index.html` | the whole interface |
-| `native/QwenAgent.cs` | the window (WebView2), C# 5, built by `native/build.ps1` |
-| `install.ps1`, `install/` | installer |
+| `index.html`, `qwen.css`, `qwen.js`, `panneaux.js` | the interface: the page, its look, the conversation with its settings, then the panels (browser, terminal, files, changes, tasks). The same page serves the PC window, a plain browser and the iPhone |
+| `commun.js` | shared helpers: WebSocket, PowerShell, which commands only read (`LECTURE`), which buttons always ask (`GRAVE`) |
+| `terminal.js`, `native/Terminal.cs` | the terminal: `Terminal.exe` runs a shell in ConPTY; `terminal.js` turns its output into a screen, in the page and in Node, so that the agent and a page that arrives late see it too |
+| `atelier.js` | terminals, background commands, files, diffs, restore points (`data/points`), Git, hooks (`data/crochets.json`), scheduled tasks |
+| `navigateur.js`, `native/Navigateur.cs` | the built-in browser: tabs, history, what is taken from Firefox, what the agent does in it, its pictures for the iPhone. `Navigateur.cs` holds the WebView2 pages and obeys over a local WebSocket, inside the window or in a program without a window |
+| `photos.html`, `photos.js`, `native/photos.py` | `/photos`, PC only: finds nude photos in a folder (iCloud for Windows), shows them blurred, sends the ticked ones to the recycle bin, with a Live Photo's video. Runs on the processor. Needs `pip install --no-deps timm pillow-heif==1.1.1` and the model of THIRD_PARTY.md in `data/photos/model.safetensors`. Test with neutral pictures in a copy, never on the user's |
+| `native/QwenAgent.cs` | the window (WebView2), C# 5, built by `native/build.ps1` with QwenAgent closed |
+| `install.ps1`, `install/` | installer, and the tests |
 | `skills/<name>/SKILL.md` | instructions the agent loads when a task matches |
 
 - No npm packages. Comments and interface text are in French.
 - `.gitignore` ignores everything not listed in it. Add a line there for each new top-level file.
-- Checks: `node --check server.js` and `node install/test.mjs`.
+- Checks: `node --check server.js`, `node install/test.mjs` and `node install/test-atelier.mjs`.
+- Interface: below 760 px the panels become full pages with a bar at the bottom. Look at both sizes after a change, and type in it with a real keyboard: a comment in the middle of a line once turned every letter into a shortcut, and no script saw it.
+- First word: `litAvant` (`/api/avance`, sent by the page at the first letters typed) starts the model and makes it read everything before the user's sentence. An answer then starts 0.2 s after sending, instead of 3 to 8 s, or 25 s with the model asleep. It must build the same prompt and tools as `runAgent`.
+- The iPhone app calls `refresh()` in the page when it comes back to the front: keep that name.
+- Browser, in the window: the real page lies over the interface. A menu shows through a hole cut in the page (`trous`), a dialog over a photo of it (`navPlace`). WebView2's own dialogs are off and go through `boites`. A click in the page never reaches the interface, which only loses the keyboard: menus close on that.
+- Browser, elsewhere: the page comes as pictures. The engine refuses a second `Page.startScreencast` while one runs, and on a site wider than the phone every position must be divided by `pageScaleFactor`. iOS opens its keyboard only during the touch itself, so the server says as soon as the finger lands whether a text field is under it (`champ`).
+- Browser and agent: it never opens QwenAgent's own addresses (`permise`), a button of `GRAVE` always asks, and reading a private site (`PRIVE`) marks the conversation `sess.tiers`, like mail. It answers only the dialogs its own click caused.
+- Firefox: only copies are read, and saved passwords never are. Never print a cookie, a page of the history or a site name, in a log or while testing: count them. Test on neutral sites.
+- Terminal: a view first receives the screen at its current size, then sends its own; the other way round cuts the text on the iPhone.
+- `GRAVE` (delete, send, buy) always asks, and once a conversation has read a private page (`sess.tiers`) every action needs the user's approval, even with permissions on `auto`. The models are uncensored and pages can carry instructions: keep it that way.
+- The window draws its title bar in the page. `SetBoundsCore` is ignored during `WM_WINDOWPOSCHANGED`, or the window grows by 30 pixels at each restore.
