@@ -1,0 +1,51 @@
+# The three files to download on the release page. Each one is run on a new machine first, and only published if it installed the app.
+# They fetch the newest version themselves, so an old copy still installs the current app.
+name: release files
+on:
+  release: { types: [published] }
+  workflow_dispatch: { inputs: { tag: { description: release that receives the files, required: true } } }
+env: { QA_YES: 1, QA_MODEL: petit, TAG: "${{ inputs.tag || github.event.release.tag_name }}" }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ /out:QwenAgent-Setup.exe /win32icon:icon.ico /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll native\Setup.cs
+          if ($LASTEXITCODE) { throw 'not compiled' }
+          .\QwenAgent-Setup.exe
+          if ($LASTEXITCODE) { throw 'not installed' }
+          foreach ($f in 'QwenAgent.exe', 'data\settings.json') { if (-not (Test-Path "$HOME\QwenAgent\$f")) { throw "missing: $f" } }
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: QwenAgent-Setup.exe, if-no-files-found: error }
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir dmg && cp install/installeur.sh 'dmg/Install QwenAgent.command' && chmod +x dmg/*.command
+          hdiutil create -volname QwenAgent -srcfolder dmg -format UDZO QwenAgent-Mac.dmg
+          hdiutil attach QwenAgent-Mac.dmg && '/Volumes/QwenAgent/Install QwenAgent.command'
+          test -s ~/QwenAgent/data/settings.json
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: QwenAgent-Mac.dmg, if-no-files-found: error }
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp install/installeur.sh QwenAgent-Linux.sh && sh QwenAgent-Linux.sh && test -s ~/QwenAgent/data/settings.json
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: QwenAgent-Linux.sh, if-no-files-found: error }
+  publish:
+    needs: [windows, mac, linux]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: files, merge-multiple: true }
+      - run: gh release upload "$TAG" files/* --clobber --repo "$GITHUB_REPOSITORY"
+        env: { GH_TOKEN: "${{ github.token }}" }
