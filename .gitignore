@@ -9,6 +9,12 @@
 !/THIRD_PARTY.md
 !/server.js
 !/commun.js
+!/langue.js
+!/en.json
+!/version.json
+!/install.sh
+!/Install.cmd
+!/.github/
 !/index.html
 !/qwen.css
 !/qwen.js

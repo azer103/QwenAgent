@@ -1,12 +1,14 @@
 // QwenAgent : agent local façon Claude Code pour le modèle Qwen. Zéro dépendance npm (Node >= 22.13).
 'use strict';
+const Langue = globalThis.qaLangue ||= require('./langue.js');
+if (Langue.LANGUE === 'en' && !globalThis.qaTraduit) { globalThis.qaTraduit = true; Langue.installe(); delete require.cache[__filename]; require(__filename); return; } // ce fichier se recharge, traduit
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const { spawn, execFile, execFileSync } = require('child_process'), J = require('./commun.js'), Atelier = require('./atelier.js'), Navigateur = require('./navigateur.js');
 
 const APP = __dirname, DATA = path.join(APP, 'data'), SESS = path.join(DATA, 'sessions'), SKILLS = path.join(APP, 'skills');
 for (const d of [DATA, SESS, SKILLS]) fs.mkdirSync(d, { recursive: true });
 const SETTINGS_FILE = path.join(DATA, 'settings.json'), MCP_FILE = path.join(DATA, 'mcp.json'), LOG = path.join(DATA, 'app.log');
-const HOME = os.homedir(), LMS = path.join(HOME, '.lmstudio'), WIN = process.platform === 'win32';
+const HOME = os.homedir(), LMS = path.join(HOME, '.lmstudio'), WIN = process.platform === 'win32', MAC = process.platform === 'darwin';
 const MODEL_DIR = path.join(LMS, 'models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ2_S-abliterated');
 
 const DEFAULTS = {
@@ -20,7 +22,7 @@ const DEFAULTS = {
   thinking: false, temperature: 0.6, permission: 'ask',
   cwd: fs.existsSync(path.join(HOME, 'Desktop')) ? path.join(HOME, 'Desktop') : HOME, compactAt: 0.8, maxToolOutput: 12000,
   phoneAccess: false, phonePort: 7778, previewPort: 7779,
-  consignes: '', moteur: 'https://www.google.com/search?q=', firefox: true, // ce qu'il veut dans chaque conversation ; la recherche du navigateur ; reprendre ses comptes de Firefox
+  consignes: '', moteur: 'https://www.google.com/search?q=', firefox: true, langue: '', maj: true, // ce qu'il veut dans chaque conversation ; la recherche du navigateur ; reprendre ses comptes de Firefox
 };
 const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 // Écrit à côté puis renomme : une coupure en pleine écriture ne perd pas la conversation.
@@ -43,7 +45,7 @@ async function llamaUp() {
   try { return (await fetch(settings.apiUrl + '/health', { signal: AbortSignal.timeout(3000) })).ok; } catch { return false; }
 }
 // Modèles .gguf installés (dossier de LM Studio) : l'utilisateur choisit dans l'appli.
-const LABELS = [[/Qwen4-35B/i, 'Qwen4 35B', 'le plus fort'], [/Ornith-1\.5-9B/i, 'Ornith 1.5 9B', 'code, rapide (conseillé)'], [/Qwen3\.5-4B/i, 'Qwen3.8 4B', 'le plus rapide, tâches simples']];
+const LABELS = [[/Qwen4-35B/i, 'Qwen4 35B', 'le plus fort'], [/Ornith-1\.5-9B/i, 'Ornith 1.5 9B', 'code, rapide (conseillé)'], [/Qwen3\.5-4B/i, 'Qwen3.5 4B', 'le plus rapide, tâches simples']];
 function listModels() {
   const root = path.join(LMS, 'models'); let files = [];
   try { files = fs.readdirSync(root, { recursive: true }); } catch {}
@@ -70,7 +72,7 @@ async function ensureLlama(want = settings.model, run) {
       // Par défaut llama-server garde jusqu'à 8 Go de vieilles conversations en RAM.
       '--cache-ram', big ? '0' : '512', '--ctx-checkpoints', '6',
       // Mesuré ici (RTX 3070 Ti 8 Go) : le gros modèle lit 7 fois plus vite par lots de 2048 ; les petits tiennent dans la carte, sans copie en RAM.
-      ...(big ? ['-b', '2048', '-ub', '2048'] : ['--no-mmap']),
+      ...(big ? ['-b', '2048', '-ub', '2048'] : settings.llamaArgs ? [] : ['--no-mmap']), ...(settings.llamaArgs || []), // llamaArgs : écrit par install/leger.mjs, pour son llama.cpp et la carte choisie
       '--port', port, '--host', '127.0.0.1', '--alias', settings.modelName];
     const template = path.join(path.dirname(want), 'template-agent.jinja');
     if (fs.existsSync(template)) args.push('--chat-template-file', template);
@@ -83,12 +85,13 @@ async function ensureLlama(want = settings.model, run) {
       strata.args[strata.args.indexOf('--max-context') + 1] = String(settings.ctx);
       writeJSON(path.join(DATA, 'strata.json'), strata);
     }
-    const p = llama = strata ? spawn(path.join(strata.cwd, 'python/python.exe'), ['-m', 'serve.server', '--engine', 'strata', '--config', path.join(DATA, 'strata.json'), '--host', '127.0.0.1', '--port', port, '--parallel', '1'], {
-      cwd: strata.cwd, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'],
+    const exe = WIN ? 'llama-server.exe' : 'llama-server', ici = WIN || fs.existsSync(path.join(settings.serverDir, exe));
+    const p = llama = strata ? spawn(path.join(strata.cwd, WIN ? 'python/python.exe' : 'python/bin/python3'), ['-m', 'serve.server', '--engine', 'strata', '--config', path.join(DATA, 'strata.json'), '--host', '127.0.0.1', '--port', port, '--parallel', '1'], {
+      cwd: strata.cwd, windowsHide: true, detached: !WIN, stdio: ['ignore', 'ignore', 'pipe'],
       env: { ...process.env, ...(fs.existsSync(strataLocal) && { LOCALAPPDATA: strataLocal }), PYTHONUTF8: '1', PYTHONNOUSERSITE: '1' },
-    }) : spawn(path.join(settings.serverDir, 'llama-server.exe'), args, {
-      cwd: settings.serverDir, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'],
-      env: { ...process.env, PATH: `${settings.serverDir};${settings.cudaVendorDir};${process.env.PATH}` },
+    }) : spawn(ici ? path.join(settings.serverDir, exe) : exe, args, {
+      cwd: ici ? settings.serverDir : undefined, windowsHide: true, detached: !WIN, stdio: ['ignore', 'ignore', 'pipe'],
+      env: { ...process.env, PATH: WIN ? `${settings.serverDir};${settings.cudaVendorDir};${process.env.PATH}` : `${process.env.PATH}:/opt/homebrew/bin:/usr/local/bin`, ...(!WIN && ici && { LD_LIBRARY_PATH: settings.serverDir }) }, // Mac et Linux : celui de l'installateur, sinon celui de Homebrew ou du PATH
     });
     // Priorité basse : le modèle prend le CPU libre, mais Windows et les fenêtres restent fluides pendant qu'il génère.
     try { os.setPriority(p.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
@@ -108,10 +111,11 @@ async function ensureLlama(want = settings.model, run) {
   }
   throw new Error('Le modèle met trop de temps à démarrer.');
 }
+const tueGroupe = p => { try { process.kill(-p.pid, 'SIGTERM'); } catch { p.kill(); } }; // Mac et Linux : le moteur est un enfant du serveur de Strata
 async function stopLlama() {
   if (!settings.manageServer) return;
   const p = llama; llama = null; llamaState = 'down'; // taskkill /T : Strata fait tourner son moteur dans un processus enfant
-  if (p) { if (p.exitCode === null) await new Promise(r => { p.once('exit', r); WIN ? execFile('taskkill', ['/PID', String(p.pid), '/T', '/F'], e => e && p.kill()) : p.kill(); }); }
+  if (p) { if (p.exitCode === null) await new Promise(r => { p.once('exit', r); WIN ? execFile('taskkill', ['/PID', String(p.pid), '/T', '/F'], e => e && p.kill()) : tueGroupe(p); }); }
   // Un serveur lancé ailleurs (ex. « Lancer Qwen local.bat ») bloquerait le port : on l'arrête aussi.
   else if (WIN && await llamaUp()) await new Promise(r => execFile('taskkill', ['/IM', 'llama-server.exe', '/F'], () => r()));
 }
@@ -185,10 +189,10 @@ const BUILTIN = [
   T('list_dir', 'Liste un dossier.', { path: S('dossier (dossier de travail par défaut)') }),
   T('find_files', 'Trouve des fichiers par motif glob, ex. **/*.py', { pattern: S('motif glob'), path: S('dossier de départ') }, ['pattern']),
   T('grep', 'Cherche une expression régulière dans les fichiers.', { pattern: S('regex'), path: S('fichier ou dossier'), glob: S('filtre glob, ex. *.js'), ignore_case: { type: 'boolean' } }, ['pattern']),
-  T('bash', WIN ? 'Exécute une commande PowerShell dans le dossier de travail (Windows).' : 'Exécute une commande bash dans le dossier de travail (Linux).', { command: S(WIN ? 'commande PowerShell' : 'commande bash'), timeout: N('secondes (120 par défaut, 600 max)'), arriere_plan: { type: 'boolean', description: 'serveur ou commande longue : rend la main tout de suite, tu seras prévenu à la fin' } }, ['command']),
+  T('bash', WIN ? 'Exécute une commande PowerShell dans le dossier de travail (Windows).' : 'Exécute une commande bash dans le dossier de travail.', { command: S(WIN ? 'commande PowerShell' : 'commande bash'), timeout: N('secondes (120 par défaut, 600 max)'), arriere_plan: { type: 'boolean', description: 'serveur ou commande longue : rend la main tout de suite, tu seras prévenu à la fin' } }, ['command']),
   T('commande', 'Lit la suite de la sortie d\'une commande en arrière-plan, ou l\'arrête. id « terminal » : ce qui est affiché dans le terminal de l\'utilisateur.', { id: S('identifiant rendu par bash, ou terminal'), arreter: { type: 'boolean' } }, ['id']),
   T('envoyer_fichier', 'Affiche un fichier dans la conversation (image, PDF, page…). Inutile après write_file : c\'est automatique.', { path: S('chemin') }, ['path']),
-  ...(WIN ? [T('tester_page', 'Ouvre une page HTML locale dans un navigateur au format téléphone et renvoie ce qui est visible, les erreurs JavaScript et les débordements.', { path: S('fichier .html'), clics: S('facultatif : boutons à cliquer avant de regarder (texte ou sélecteur CSS), séparés par |') }, ['path'])] : []),
+  ...(edgePath() ? [T('tester_page', 'Ouvre une page HTML locale dans un navigateur au format téléphone et renvoie ce qui est visible, les erreurs JavaScript et les débordements.', { path: S('fichier .html'), clics: S('facultatif : boutons à cliquer avant de regarder (texte ou sélecteur CSS), séparés par |') }, ['path'])] : []),
   T('web_fetch', 'Télécharge une page web et renvoie son texte.', { url: S('URL http(s)') }, ['url']),
   T('recherche_web', 'Cherche sur le web : titres, adresses et extraits. Lis ensuite les pages utiles avec web_fetch.', { recherche: S('mots à chercher') }, ['recherche']),
   ...(WIN ? [T('navigateur', 'Le navigateur de l\'utilisateur, avec ses comptes connectés ; il voit ce que tu y fais. ouvrir (cible : adresse, recherche, ou page .html du dossier de travail), lire (la page affichée ; cible « suite » pour continuer), cliquer (cible : numéro), ecrire (cible : numéro du champ, texte), defiler (cible : bas ou haut), retour, onglets. Rend la page et ses éléments numérotés. Pour lire une page publique, web_fetch est plus rapide.',
@@ -393,7 +397,7 @@ Si on te donne un lien ou s'il faut une information récente, cherche avec reche
   const skills = listSkills(), learned = lessons();
   let proj = '';
   for (const n of ['AGENTS.md', 'QWEN.md', 'CLAUDE.md']) { const f = path.join(sess.cwd, n); if (fs.existsSync(f)) { proj = `\n\nInstructions du projet (${n}) :\n` + fs.readFileSync(f, 'utf8').slice(0, 8000); break; } }
-  return `Tu es QwenAgent, un agent autonome installé sur ${WIN ? 'le PC Windows' : 'le serveur Linux'} de l'utilisateur. Tes outils agissent pour de vrai sur cette machine : tu as accès à tous ses fichiers, au terminal (${WIN ? 'PowerShell : ni &&, ni commandes Unix comme ls -la, grep ou touch' : 'bash'}) et à Internet. Réponds dans la langue de l'utilisateur, en peu de mots.
+  return `Tu es QwenAgent, un agent autonome installé sur ${WIN ? 'le PC Windows' : MAC ? 'le Mac' : 'la machine Linux'} de l'utilisateur. Tes outils agissent pour de vrai sur cette machine : tu as accès à tous ses fichiers, au terminal (${WIN ? 'PowerShell : ni &&, ni commandes Unix comme ls -la, grep ou touch' : 'bash'}) et à Internet. Réponds dans la langue de l'utilisateur, en peu de mots.
 Dossier de travail : ${sess.cwd}
 Date : ${date}
 
@@ -524,7 +528,7 @@ async function runAgent(sess, emit, run) {
       if (!msg.content && !empty) { sess.messages.pop(); empty = true; continue; } // il a réfléchi sans rien dire : on lui redemande une réponse écrite
       if (run.queue.length) { empty = false; continue; }
       if (!msg.content) { // toujours rien à dire : on montre au moins ce qui s'est passé
-        const last = sess.messages.findLast(m => m.role === 'tool')?.content || '', t = (last.match(/^Erreur.*$/m) || ["Je n'ai pas réussi à finir. Envoie « continue » pour que je reprenne."])[0];
+        const last = sess.messages.findLast(m => m.role === 'tool')?.content || '', t = (last.match(/^(Erreur|Error).*$/m) || ["Je n'ai pas réussi à finir. Envoie « continue » pour que je reprenne."])[0];
         msg.content = t; saveSess(sess); emit({ type: 'text', delta: t });
       }
       return;
@@ -552,9 +556,9 @@ async function runAgent(sess, emit, run) {
       if (signal.aborted) out = '[interrompu par l\'utilisateur]';
       // un script de skill peut faire afficher des fichiers et rendre la main à l'utilisateur
       if (sess.stepCmds && c.function.name === 'bash') {
-        sess.stepRan ||= !/^(Erreur|Refusé)/m.test(out);
+        sess.stepRan ||= !/^(Erreur|Error|Refusé|Refused)/m.test(out);
         out = out.replace(/^ENVOYER (.+?)\r?$\n?/gm, (_, f) => (fs.existsSync(f) && shown.push(f), ''));
-        if (/^REPONDRE/m.test(out)) { sess.mute = true; if (/^Erreur/m.test(out)) sess.nextStep = sess.stepName; }
+        if (/^REPONDRE/m.test(out)) { sess.mute = true; if (/^(Erreur|Error)/m.test(out)) sess.nextStep = sess.stepName; }
       }
       out = clip(out); const change = diffs.get(c.id); diffs.delete(c.id);
       emit({ type: 'tool_result', id: c.id, output: out, ...(change && { diff: change }) });
@@ -746,7 +750,7 @@ const json = (res, v, code = 200) => { res.writeHead(code, { 'content-type': 'ap
 const quiAttend = () => [...runs].filter(([, r]) => r.perms.size).map(([id]) => id);
 function state() {
   return {
-    settings, sessions: listSess(), running: [...runs.keys()], skills: listSkills(), skillsDir: SKILLS, llama: { state: llamaState, error: llamaErr },
+    settings, langue: Langue.LANGUE, version: VERSION.version, maj: majDispo, sessions: listSess(), running: [...runs.keys()], skills: listSkills(), skillsDir: SKILLS, llama: { state: llamaState, error: llamaErr },
     win: WIN, models: settings.manageServer ? listModels() : [],
     mcpText: fs.readFileSync(MCP_FILE, 'utf8'),
     mcp: [...mcp].map(([name, st]) => ({ name, status: st.status, tools: st.tools.length, error: st.error.slice(-300) })),
@@ -779,7 +783,7 @@ async function handle(req, res) {
   lastPing = Date.now();
   try {
     const page = req.method === 'GET' && { '/': 'index.html', '/photos': 'photos.html', '/icon.png': 'icon.png', '/qwen.css': 'qwen.css', '/qwen.js': 'qwen.js', '/panneaux.js': 'panneaux.js', '/terminal.js': 'terminal.js' }[url.pathname];
-    if (page) { res.writeHead(200, { 'content-type': MIME[page.split('.')[1]], 'cache-control': 'no-cache' }); return res.end(fs.readFileSync(path.join(APP, page))); }
+    if (page) { res.writeHead(200, { 'content-type': MIME[page.split('.')[1]], 'cache-control': 'no-cache' }); return res.end(/\.(js|html)$/.test(page) ? Langue.traduit(fs.readFileSync(path.join(APP, page), 'utf8')) : fs.readFileSync(path.join(APP, page))); }
     if (url.pathname === '/api/ping') return json(res, { llama: llamaState, error: llamaErr, running: [...runs.keys()], attend: quiAttend(), fonds: atelier.enCours(), seq: runSeq, boot: BOOT, model: settings.model });
     if (url.pathname === '/api/stream') {
       const run = runs.get(url.searchParams.get('id')); if (!run) return json(res, { error: 'idle' }, 409);
@@ -799,7 +803,7 @@ async function handle(req, res) {
     const b = await body(req);
     if (url.pathname.startsWith('/api/at/')) return json(res, await atelier.route(url.pathname.slice(8), b, id => { if (runs.has(id) && /^\/api\/at\/(revient|modif\/annule)/.test(url.pathname) && url.pathname !== '/api/at/revient/combien') throw Object.assign(new Error('Attends la fin de la tâche, ou arrête-la.'), { http: 409 }); return loadSess(id); }, saveSess));
     if (url.pathname.startsWith('/api/nav/')) return json(res, await nav.route(url.pathname.slice(9), b));
-    if (!WIN && ['/api/open', '/api/pickfolder', '/api/skills/open'].includes(url.pathname)) return json(res, { error: 'Disponible seulement sur le PC Windows.' }, 400);
+    if (!WIN && url.pathname === '/api/pickfolder') return json(res, { error: 'Disponible seulement sur le PC Windows.' }, 400);
     switch (url.pathname) {
       case '/api/session/new': {
         return json(res, newSess(b.mode === 'chat' ? 'chat' : 'code', b.cwd || settings.cwd));
@@ -815,7 +819,7 @@ async function handle(req, res) {
       case '/api/session/cwd': { const s = loadSess(b.id); if (!fs.existsSync(b.cwd || '')) return json(res, { error: 'Dossier introuvable' }, 400); if (s) { s.cwd = b.cwd; saveSess(s); } return json(res, { ok: true }); }
       case '/api/open': { // montre un fichier dans l'Explorateur du PC
         const p = path.resolve(String(b.path || '')); if (!fs.existsSync(p)) return json(res, { error: 'Fichier introuvable' }, 404);
-        spawn('explorer.exe', ['/select,', p], { detached: true }).unref(); return json(res, { ok: true });
+        montreFichier(p); return json(res, { ok: true });
       }
       case '/api/ls': { // navigateur de dossiers (marche aussi depuis le téléphone)
         const p = String(b.path || '');
@@ -827,7 +831,7 @@ async function handle(req, res) {
           return json(res, { path: '', parent: '', dirs, files: [] });
         }
         const abs = path.resolve(p), up = path.dirname(abs), ents = fs.readdirSync(abs, { withFileTypes: true });
-        const byName = (x, y) => x.name.localeCompare(y.name, 'fr', { sensitivity: 'base' });
+        const byName = (x, y) => x.name.localeCompare(y.name, undefined, { sensitivity: 'base' });
         const dirs = ents.filter(d => d.isDirectory() && !/^[.$]|^System Volume Information$|^node_modules$/.test(d.name))
           .map(d => ({ name: d.name, path: path.join(abs, d.name) })).sort(byName);
         // Avec files: true (onglet Fichiers), on liste aussi les fichiers.
@@ -855,7 +859,7 @@ async function handle(req, res) {
       case '/api/settings': {
         const restart = b.restart; delete b.restart;
         delete b.phoneToken;
-        settings = { ...settings, ...b }; writeJSON(SETTINGS_FILE, settings); syncPhone();
+        settings = { ...settings, ...b }; writeJSON(SETTINGS_FILE, settings); syncPhone(); if ('maj' in b) chercheMaj();
         if (restart) { for (const r of runs.values()) r.ctrl.abort(); await stopLlama(); if (settings.manageServer) ensureLlama().catch(e => log('llama', e.message)); }
         return json(res, { ok: true });
       }
@@ -873,7 +877,7 @@ async function handle(req, res) {
       case '/api/llama/start': ensureLlama().catch(e => log('llama', e.message)); return json(res, { ok: true });
       case '/api/llama/stop': await stopLlama(); return json(res, { ok: true });
       case '/api/mcp': JSON.parse(b.text); fs.writeFileSync(MCP_FILE, b.text); loadMcp(); return json(res, { ok: true });
-      case '/api/skills/open': spawn('explorer.exe', [SKILLS], { detached: true }).unref(); return json(res, { ok: true });
+      case '/api/skills/open': montreFichier(path.join(SKILLS, 'debogage')); return json(res, { ok: true });
       case '/api/permission': { for (const r of runs.values()) r.perms.get(b.id)?.(b.allow); return json(res, { ok: true }); }
       case '/api/stop': runs.get(b.id)?.ctrl.abort(); return json(res, { ok: true });
       case '/api/compact': {
@@ -881,6 +885,11 @@ async function handle(req, res) {
         const s = loadSess(b.id); lastUse = Date.now();
         await compact(s, () => {}, new AbortController().signal);
         return json(res, { ok: true, used: s.ctxUsed });
+      }
+      case '/api/maj': { // la mise à jour : install/maj.mjs télécharge, ferme l'appli, remplace ses fichiers et la rouvre
+        if (req.socket.localPort !== settings.port) return json(res, { error: 'À faire sur le PC.' }, 403);
+        if (runs.size || atelier.enCours()) return json(res, { error: 'Une tâche est en cours : attends la fin ou arrête-la avant de mettre à jour.' }, 409);
+        lanceMaj(); return json(res, { ok: true });
       }
       case '/api/quit': json(res, { ok: true }); return shutdown();
       // Fenêtre de QwenAgent.exe fermée : on libère la RAM tout de suite, sauf si le téléphone en a besoin.
@@ -923,19 +932,40 @@ setInterval(() => {
   else if (Date.now() - lastUse > 600000 && llamaState === 'ready') stopLlama();
 }, 30000);
 
-function edgePath() { return ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(f => fs.existsSync(f)); }
+// ---------------------------------------------------------------- mises à jour
+// Au démarrage puis toutes les 6 h, l'appli lit version.json sur GitHub. Rien d'autre ne part, et rien ne s'installe sans un clic. Réglages > Application l'arrête.
+const VERSION = readJSON(path.join(APP, 'version.json'), { version: '0' }), DEPOT = process.env.QA_DEPOT || 'https://raw.githubusercontent.com/azer103/QwenAgent/main'; let majDispo = null;
+const plusRecente = (a, b) => { const [x, y] = [a, b].map(v => String(v).split('.').map(Number)); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+async function chercheMaj() {
+  if (!settings.maj) { majDispo = null; return; }
+  try { const r = await fetch(DEPOT + '/version.json', { signal: AbortSignal.timeout(15000) }), v = r.ok && await r.json(); if (v) majDispo = plusRecente(v.version, VERSION.version) ? { version: String(v.version), dit: String(v[Langue.LANGUE] || '') } : null; } catch {} // hors ligne : on réessaiera
+}
+function lanceMaj() {
+  const f = path.join(APP, 'install/maj.mjs'), args = [f, '--port', String(settings.port)], env = { ...process.env, QA_LANGUE: Langue.LANGUE };
+  if (WIN) spawn('cmd.exe', ['/d', '/c', 'start', '"QwenAgent"', `"${process.execPath}"`, ...args.map(a => `"${a}"`)], { detached: true, stdio: 'ignore', windowsVerbatimArguments: true, env }).unref(); // dans sa propre fenêtre : on voit où il en est
+  else { const o = fs.openSync(path.join(DATA, 'maj.log'), 'w'); spawn(process.execPath, args, { detached: true, stdio: ['ignore', o, o], env }).unref(); }
+}
+
+function edgePath() {
+  return (WIN ? ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe']
+    : MAC ? ['Google Chrome', 'Microsoft Edge', 'Chromium', 'Brave Browser'].map(n => `/Applications/${n}.app/Contents/MacOS/${n}`)
+    : ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'brave-browser'].map(n => '/usr/bin/' + n)).find(f => fs.existsSync(f));
+}
+const lance = (prog, args) => { const p = spawn(prog, args, { detached: true, stdio: 'ignore' }); p.on('error', e => log('ouvre', e.message)); p.unref(); };
+const montreFichier = p => WIN ? lance('explorer.exe', ['/select,', p]) : MAC ? lance('open', ['-R', p]) : lance('xdg-open', [path.dirname(p)]);
 function openWindow() {
   const url = `http://127.0.0.1:${settings.port}`, edge = edgePath();
-  if (!WIN || process.argv.includes('--no-window')) return;
+  if (process.argv.includes('--no-window') || !WIN && !MAC && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) return;
   // Fenêtre Edge « app » réduite au minimum pour économiser la RAM (une seule page locale à afficher).
   if (edge) spawn(edge, [`--app=${url}`, `--user-data-dir=${path.join(DATA, 'window')}`, '--no-first-run', '--disable-extensions', '--disable-sync',
     '--disable-background-networking', '--disable-default-apps', '--disable-component-update', '--disable-breakpad', '--disable-gpu',
     '--renderer-process-limit=1', '--disable-site-isolation-trials', '--js-flags=--max-old-space-size=96',
     '--disable-features=SpareRendererForSitePerProcess,Translate,OptimizationHints,MediaRouter,msEdgeSidebarV2,msShoppingExp,EdgeCollections,AutofillServerCommunication',
     '--window-size=1280,860'], { detached: true, stdio: 'ignore' }).unref();
-  else spawn('cmd.exe', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' }).unref();
+  else if (WIN) lance('cmd.exe', ['/c', 'start', '', url]); else lance(MAC ? 'open' : 'xdg-open', [url]);
 }
 
+if (!WIN) for (const s of ['SIGINT', 'SIGTERM']) process.on(s, shutdown); // Ctrl+C rend la mémoire du modèle
 server.on('error', e => { if (e.code === 'EADDRINUSE') { openWindow(); process.exit(0); } log('listen', e.stack); process.exit(1); });
 // Les terminaux et le navigateur : de sa page seulement, un autre site ouvert dans un navigateur aurait le droit d'essayer.
 const TUYAUX = { '/api/term': atelier.branche, '/api/nav/vue': nav.branche, '/api/nav/hote': nav.brancheHote };
@@ -943,6 +973,6 @@ server.on('upgrade', (req, s) => { s.on('error', () => {}); const f = TUYAUX[new
 setInterval(() => { for (const p of atelier.aFaire()) { const s = newSess('code', fs.existsSync(p.cwd) ? p.cwd : settings.cwd, { title: p.nom, prevue: p.id }); postChat({ id: s.id, text: p.texte }).then(() => { const x = runs.get(s.id)?.sess; if (x) x.title = p.nom; }, e => log('prévue', e.message)); } }, 30000);
 server.listen(settings.port, '127.0.0.1', () => {
   log('QwenAgent prêt sur le port', settings.port);
-  loadMcp(); syncPhone(); openWindow();
+  loadMcp(); syncPhone(); openWindow(); chercheMaj(); setInterval(chercheMaj, 6 * 36e5);
   if (settings.manageServer) ensureLlama().catch(e => log('llama', e.message));
 });

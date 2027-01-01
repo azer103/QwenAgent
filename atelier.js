@@ -63,7 +63,7 @@ module.exports = ({ APP, DATA, log, readJSON, writeJSON, reglages, previens, par
   function ouvre({ cwd, shell, c = 100, r = 30 } = {}) {
     if (terms.size >= 12) throw dit('Déjà 12 terminaux ouverts : fermes-en un.');
     const id = 't' + ++nT, dir = cwd && fs.existsSync(cwd) ? path.resolve(cwd) : reglages().cwd, quoi = SHELLS[shell] ? shell : Object.keys(SHELLS)[0], s = SHELLS[quoi], env = { ...process.env, TERM: 'xterm-256color', COLORTERM: 'truecolor' }; c = Math.max(20, Math.min(500, c | 0)); r = Math.max(4, Math.min(200, r | 0));
-    const p = WIN ? spawn(path.join(APP, 'Terminal.exe'), [String(c), String(r), `"${dir.replace(/\\$/, '\\.')}"`, s.cmd || `"${s.exe}" ${s.args}`], { windowsVerbatimArguments: true, windowsHide: true, env }) : spawn('script', ['-qfc', process.env.SHELL || 'bash', '/dev/null'], { cwd: dir, env });
+    const p = WIN ? spawn(path.join(APP, 'Terminal.exe'), [String(c), String(r), `"${dir.replace(/\\$/, '\\.')}"`, s.cmd || `"${s.exe}" ${s.args}`], { windowsVerbatimArguments: true, windowsHide: true, env }) : spawn('script', process.platform === 'darwin' ? ['-q', '/dev/null', process.env.SHELL || 'zsh'] : ['-qfc', process.env.SHELL || 'bash', '/dev/null'], { cwd: dir, env });
     const t = { id, p, e: new Ecran(c, r), subs: new Set(), shell: quoi, nom: s.nom, cwd: dir }, dec = new StringDecoder('utf8'); terms.set(id, t); let err = '';
     p.stdout.on('data', d => {
       t.e.ecris(dec.write(d)); for (const x of t.subs) x.dit(d);
@@ -148,7 +148,7 @@ module.exports = ({ APP, DATA, log, readJSON, writeJSON, reglages, previens, par
 
   // ---------------------------------------------------------------- fichiers
   const POUBELLE = J.LIRE + 'Add-Type -AssemblyName Microsoft.VisualBasic;$p=$i|ConvertFrom-Json;if([IO.DriveInfo]::new($p).DriveType -ne "Fixed"){throw "pas de corbeille sur ce disque"};if([IO.Directory]::Exists($p)){[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($p,"OnlyErrorDialogs","SendToRecycleBin")}else{[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($p,"OnlyErrorDialogs","SendToRecycleBin")}';
-  async function jette(p) { if (!WIN) { const d = path.join(os.homedir(), '.local/share/Trash/files'); fs.mkdirSync(d, { recursive: true }); return fs.renameSync(p, path.join(d, path.basename(p) + '.' + Date.now())); } await J.powershell(['-Command', POUBELLE], JSON.stringify(p), 60000); if (fs.existsSync(p)) throw dit('Windows ne l\'a pas mis à la corbeille : il est peut-être ouvert ailleurs.'); }
+  async function jette(p) { if (!WIN) { const d = path.join(os.homedir(), process.platform === 'darwin' ? '.Trash' : '.local/share/Trash/files'); fs.mkdirSync(d, { recursive: true }); return fs.renameSync(p, path.join(d, path.basename(p) + '.' + Date.now())); } await J.powershell(['-Command', POUBELLE], JSON.stringify(p), 60000); if (fs.existsSync(p)) throw dit('Windows ne l\'a pas mis à la corbeille : il est peut-être ouvert ailleurs.'); }
   const GENRE = f => /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp)$/i.test(f) ? 'image' : /\.(mp4|webm|mov|mp3|wav|ogg|m4a|pdf)$/i.test(f) ? 'media' : '';
   function lire(f) {
     const s = fs.statSync(f), g = GENRE(f), base = { path: f, taille: s.size, t: s.mtimeMs, genre: g || 'texte' }; if (s.isDirectory()) throw dit('C\'est un dossier.'); if (g && !/\.svg$/i.test(f)) return { ...base, ...partage(f) };

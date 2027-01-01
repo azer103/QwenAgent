@@ -23,3 +23,9 @@ The photo sorter uses [Marqo/nsfw-image-detection-384](https://huggingface.co/Ma
 | Strata, the inference engine | [Niko1221/Strata](https://github.com/Niko1221/Strata) | MIT |
 | Qwen4 35B-A3B abliterated, GSQ-RCO IQ2_S | [SC117](https://huggingface.co/SC117/Qwen4-35B-A3B-abliterated-GSQ-RCO-GGUF) | Apache-2.0 |
 | DFlash2 drafter | [RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2) | Apache-2.0 |
+
+The smaller models run on [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT): [Ornith 1.5 9B abliterated](https://huggingface.co/mradermacher/Huihui-Ornith-1.5-9B-abliterated-i1-GGUF) (MIT) and [Qwen3.5 4B abliterated](https://huggingface.co/insraq/Qwen3.5-4B-EmperoAI-Qwen3.8-Distill-Heretic-Abliterated-MTP-GGUF) (Apache-2.0). [Node.js](https://nodejs.org) (MIT) is added in `data/node` when the computer has none.
+
+## What the app reads online by itself
+
+`version.json` of this repository, at startup and every 6 hours, to know if there is an update. Settings > App turns it off.

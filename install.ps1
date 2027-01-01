@@ -1,10 +1,27 @@
-# QwenAgent installer (Windows 10/11, NVIDIA card). No administrator rights needed.
+# QwenAgent installer for Windows 10/11 (Mac and Linux: install.sh). No administrator rights needed.
+# It looks at the graphics card and the memory, and takes the biggest model that runs well on them: see install/materiel.mjs.
 #   powershell -ExecutionPolicy Bypass -File install.ps1            everything
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -Check     only checks this PC, changes nothing
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -AppOnly   the app without the engine and the model
-# -Yes skips the question before the 36 GB download. Safe to run again: finished steps are reused.
-param([switch]$Check, [switch]$AppOnly, [switch]$Yes)
+# -Model qwen4, ornith or petit chooses the model yourself (36, 5.6 or 2.8 GB).
+# -Yes skips the question before the download. Safe to run again: finished steps are reused.
+param([switch]$Check, [switch]$AppOnly, [switch]$Yes, [ValidateSet('', 'qwen4', 'ornith', 'petit')][string]$Model = '')
 $ErrorActionPreference = 'Stop'
+# Pasted as one line (irm .../install.ps1 | iex): there is no folder yet, so the app is downloaded into the user's own folder first.
+if (-not $PSScriptRoot) {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $app = Join-Path $HOME 'QwenAgent'
+    if (-not (Test-Path "$app\server.js")) {
+        Write-Host "Downloading QwenAgent into $app"
+        $ProgressPreference = 'SilentlyContinue'; $zip = Join-Path $env:TEMP 'qwenagent.zip'; $tmp = Join-Path $env:TEMP 'qwenagent-zip'
+        Invoke-WebRequest -UseBasicParsing 'https://github.com/azer103/QwenAgent/archive/refs/heads/main.zip' -OutFile $zip
+        if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+        Expand-Archive $zip $tmp; New-Item -ItemType Directory -Force $app | Out-Null
+        Copy-Item "$tmp\QwenAgent-main\*" $app -Recurse -Force; Remove-Item -Recurse -Force $zip, $tmp
+    }
+    & powershell -NoProfile -ExecutionPolicy Bypass -File "$app\install.ps1"
+    return
+}
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 # The Strata release all the speeds in the README were measured with.
 $feed = 'https://github.com/Niko1221/Strata/releases/download/v0.2.41'
@@ -17,22 +34,39 @@ function Warn($t) { Write-Host "  warn  $t" -ForegroundColor Yellow }
 function Die($t) { Write-Host "  STOP  $t" -ForegroundColor Red; exit 1 }
 
 Step 'Checking this PC'
-$node = Get-Command node -ErrorAction SilentlyContinue
-if (-not $node) { Die 'Node.js is missing. Install it with:  winget install OpenJS.NodeJS.LTS  then open a new terminal and run this again.' }
-$nodeVersion = (& node --version).TrimStart('v')
-if ([version]$nodeVersion -lt [version]'22.13') { Die "Node.js $nodeVersion is too old: version 22.13 or newer is needed (winget upgrade OpenJS.NodeJS.LTS)." }
-Ok "Node.js $nodeVersion"
+# The app's own copy of Node.js, in data\node, when this PC has none or an old one. Nothing else on the PC sees it.
+$ownNode = Join-Path $PSScriptRoot 'data\node'
+if (Test-Path "$ownNode\node.exe") { $env:PATH = "$ownNode;$env:PATH" }
+function Get-NodeVersion { if (Get-Command node -ErrorAction SilentlyContinue) { [version]((& node --version) -replace '^v') } else { [version]'0.0' } }
+if ((Get-NodeVersion) -lt [version]'22.13') {
+    Write-Host '  Node.js 22.13 or newer is missing: downloading a copy for QwenAgent only (35 MB)'
+    $ProgressPreference = 'SilentlyContinue'; $dist = 'https://nodejs.org/dist/latest-v24.x'
+    $line = ((Invoke-WebRequest -UseBasicParsing "$dist/SHASUMS256.txt").Content -split "`n") | Where-Object { $_ -match 'win-x64\.zip' } | Select-Object -First 1
+    $sum, $file = $line.Trim() -split '\s+'; $zip = Join-Path $env:TEMP $file; $tmp = Join-Path $env:TEMP 'qwenagent-node'
+    Invoke-WebRequest -UseBasicParsing "$dist/$file" -OutFile $zip
+    if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $sum) { Die 'The Node.js download is damaged. Run this again.' }
+    if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+    Expand-Archive $zip $tmp; New-Item -ItemType Directory -Force $ownNode | Out-Null
+    Copy-Item (Join-Path $tmp ($file -replace '\.zip$') | Join-Path -ChildPath '*') $ownNode -Recurse -Force; Remove-Item -Recurse -Force $zip, $tmp
+    $env:PATH = "$ownNode;$env:PATH"
+}
+Ok "Node.js $(Get-NodeVersion)"
 if (-not $AppOnly) {
-    $smi = Get-Command nvidia-smi -ErrorAction SilentlyContinue
-    if (-not $smi) { Die 'No NVIDIA card found (nvidia-smi is missing). Use -AppOnly and connect the app to any OpenAI-compatible server.' }
-    $name, $mib = ((& nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounits) | Select-Object -First 1) -split ',\s*'
-    if ([int]$mib -lt 7900) { Warn "$name has $mib MiB of memory. 8 GB is the smallest size this was tested on." } else { Ok "$name, $mib MiB" }
-    $ram = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
-    if ($ram -lt 15) { Warn "$ram GB of RAM. 16 GB is the smallest size this was tested on." } else { Ok "$ram GB of RAM" }
+    $plan = & node (Join-Path $PSScriptRoot 'install\materiel.mjs') --json --model $Model
+    if ($LASTEXITCODE) { Die 'This model does not run on this computer. Run again without -Model.' }
+    $plan = $plan | ConvertFrom-Json
+    if ($plan.gpu) { Ok "$($plan.gpu)$(if ($plan.vram) { ", $($plan.vram) GB" })" } else { Warn 'No graphics card found: the processor will do the work, slowly.' }
+    Ok "$($plan.ram) GB of RAM"
     $installed = Get-ChildItem (Join-Path $lms 'models\qwen4-35b-a3b') -Recurse -Filter 'trunk40-*.gguf' -ErrorAction SilentlyContinue
     $free = [math]::Round((Get-PSDrive (Split-Path $lms -Qualifier).TrimEnd(':')).Free / 1GB)
-    if (-not $installed -and $free -lt 60) { Die "$free GB free. The model needs about 60 GB while it is being prepared." }
+    if ($plan.modele -eq 'qwen4' -and -not $installed -and $free -lt $plan.disque -and -not $Model) {
+        Warn "$free GB free: Qwen4 35B needs $($plan.disque) GB while it is being prepared. Taking the 9B model instead."
+        $plan = & node (Join-Path $PSScriptRoot 'install\materiel.mjs') --json --model ornith | ConvertFrom-Json
+    }
+    if (-not $installed -and $free -lt $plan.disque) { Die "$free GB free. $($plan.nom) needs about $($plan.disque) GB." }
     Ok "$free GB free on disk"
+    Ok "model for this computer: $($plan.nom), $($plan.go) GB to download"
+    if ($plan.modele -eq 'qwen4' -and -not $plan.teste) { Warn 'This kind of card was not tested by the author. If Qwen4 35B does not start, a smaller model is installed instead.' }
 }
 if ($Check) { Write-Host "`nThis PC is ready. Run install.ps1 without -Check to install."; exit 0 }
 
@@ -46,6 +80,16 @@ $link.WorkingDirectory = $PSScriptRoot
 $link.Save()
 Ok "shortcut on the desktop"
 if ($AppOnly) { Write-Host "`nDone. Open QwenAgent, then Settings > model server address."; exit 0 }
+if (-not $Yes -and (Read-Host "  About $($plan.go) GB will be downloaded. Continue? (y/n)") -notmatch '^[yYoO]') { Die 'Cancelled. Nothing was downloaded.' }
+
+if ($plan.modele -ne 'qwen4') {
+    Step "Model: $($plan.nom) (uncensored) and llama.cpp"
+    & node (Join-Path $PSScriptRoot 'install\leger.mjs') --model $plan.modele
+    if ($LASTEXITCODE) { Die 'Not finished. Read the message above, then run install.ps1 again: the download continues where it stopped.' }
+    Write-Host "`nDone. Open QwenAgent from the desktop." -ForegroundColor Green
+    exit 0
+}
+$fast = $plan.reglage -ne 'strata'    # only NVIDIA RTX has the DFlash2 drafter: Strata uses its own elsewhere
 
 Step 'Strata engine'
 $strata = Join-Path $strataHome 'terminal\current\bin\strata.cmd'
@@ -59,12 +103,11 @@ else {
 }
 
 Step 'Model: Qwen4 35B-A3B (uncensored) and its DFlash2 drafter'
-if (-not $Yes -and (Read-Host '  About 36 GB will be downloaded from Hugging Face. Continue? (y/n)') -notmatch '^[yYoO]') { Die 'Cancelled. Nothing was downloaded.' }
 $env:PYTHONUTF8 = '1'
 # The drafter comes through curl and IPv4 first: where IPv6 to Hugging Face is broken, Strata's own download crawls for hours.
 # Strata checks the SHA-256 of these files before using them, and downloads them itself if curl fails.
 $drafter = Join-Path $lms 'dflash2'
-if (-not (Get-ChildItem $drafter -Filter 'qwen4-35b-a3b-dflash2*.pack' -ErrorAction SilentlyContinue)) {
+if ($fast -and -not (Get-ChildItem $drafter -Filter 'qwen4-35b-a3b-dflash2*.pack' -ErrorAction SilentlyContinue)) {
     $src = Join-Path $drafter 'src-qwen4'
     New-Item -ItemType Directory -Force $src | Out-Null
     foreach ($f in 'config.json', 'model.safetensors') {
@@ -73,22 +116,32 @@ if (-not (Get-ChildItem $drafter -Filter 'qwen4-35b-a3b-dflash2*.pack' -ErrorAct
         if (-not $LASTEXITCODE) { Move-Item "$src\$f.curl" "$src\$f" }
     }
 }
-& $strata launch --family qwen4-35b-a3b --model GSQ-RCO-IQ2_S-abliterated --data-dir $lms --context 64k --kv q4_0 --vision off --effort off `
-    --mtp off --drafting dflash2 --parallel 1 --port 8091 --access local --no-tui --yes --feed $feed
-if ($LASTEXITCODE) { Die 'Strata could not start the model. Read the message above, then run install.ps1 again: the download continues where it stopped.' }
+$extra = if ($fast) { '--mtp', 'off', '--drafting', 'dflash2' } elseif ($plan.backend) { '--backend', $plan.backend } else { @() }
+& $strata launch --family qwen4-35b-a3b --model $plan.version --data-dir $lms --context 64k --vision off --effort off `
+    --kv $(if ($plan.reglage -eq 'exact') { 'int8' } else { 'q4_0' }) @extra --parallel 1 --port 8091 --access local --no-tui --yes --feed $feed
+if ($LASTEXITCODE) {
+    if ($plan.teste) { Die 'Strata could not start the model. Read the message above, then run install.ps1 again: the download continues where it stopped. Or take the smaller model: install.ps1 -Model ornith' }
+    Warn 'Qwen4 35B did not start on this card. Installing the 9B model instead, so that the app works. Please report the message above on GitHub.'
+    & node (Join-Path $PSScriptRoot 'install\leger.mjs') --model ornith
+    if ($LASTEXITCODE) { Die 'Not finished. Run install.ps1 -Model ornith again: the download continues where it stopped.' }
+    Write-Host "`nDone. Open QwenAgent from the desktop." -ForegroundColor Green
+    exit 0
+}
 & $strata launch --stop | Out-Null
 
+if ($fast) {
 Step 'DFlash2 drafter'
 # Strata starts without the drafter when the network drops, so it is asked for again here. Nothing happens when it is already there.
 foreach ($try in 1..5) {
-    & $strata drafting fetch --data-dir $lms --family qwen4-35b-a3b --model GSQ-RCO-IQ2_S-abliterated --mode dflash2
+    & $strata drafting fetch --data-dir $lms --family qwen4-35b-a3b --model $plan.version --mode dflash2
     if (-not $LASTEXITCODE) { break }
     Start-Sleep 5
 }
 if ($LASTEXITCODE) { Die 'The drafter could not be downloaded. Run install.ps1 again: the download continues where it stopped.' }
+}
 
 Step 'Fast settings'
-& node (Join-Path $PSScriptRoot 'install\strata-config.mjs') (Join-Path $strataHome 'launch') $lms (Join-Path $PSScriptRoot 'data')
+& node (Join-Path $PSScriptRoot 'install\strata-config.mjs') (Join-Path $strataHome 'launch') $lms (Join-Path $PSScriptRoot 'data') $plan.reglage
 if ($LASTEXITCODE) { Die 'The fast settings were not written.' }
 
 Write-Host "`nDone. Open QwenAgent from the desktop. The first start takes about 20 seconds." -ForegroundColor Green

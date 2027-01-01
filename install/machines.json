@@ -1,0 +1,18 @@
+[
+{"machine": ["nvidia", "RTX 2060", 6, 16, 7.5], "attendu": "qwen4 strata rapide"},
+{"machine": ["nvidia", "RTX 3050 Ti Laptop", 4, 16, 8.6], "attendu": "petit cuda"},
+{"machine": ["nvidia", "RTX 5090", 32, 64, 12.0], "attendu": "qwen4 strata exact"},
+{"machine": ["nvidia", "GTX 1080", 8, 16, 6.1], "attendu": "qwen4 strata strata"},
+{"machine": ["nvidia", "RTX 4060", 8, 8, 8.9], "attendu": "ornith cuda"},
+{"machine": ["amd", "AMD Radeon RX 6600", 8, 16, 0], "attendu": "qwen4 strata strata"},
+{"machine": ["amd", "AMD Radeon RX 6500 XT", 4, 16, 0], "attendu": "petit vulkan"},
+{"machine": ["amd", "AMD Radeon(TM) Graphics", 0.5, 16, 0], "attendu": "petit vulkan"},
+{"machine": ["amd", "AMD Radeon RX 9070 XT", 16, 32, 0], "attendu": "qwen4 strata strata"},
+{"machine": ["intel", "Intel(R) Arc(TM) B580 Graphics", 12, 32, 0], "attendu": "qwen4 strata strata"},
+{"machine": ["intel", "Intel(R) Arc(TM) A770 Graphics", 16, 32, 0], "attendu": "ornith vulkan"},
+{"machine": ["intel", "Intel(R) Iris(R) Xe Graphics", 0, 16, 0], "attendu": "petit vulkan"},
+{"machine": ["apple", "Apple M4", 0, 16, 0, "darwin", "arm64"], "attendu": "ornith metal"},
+{"machine": ["apple", "Apple M3 Pro", 0, 36, 0, "darwin", "arm64"], "attendu": "qwen4 strata strata"},
+{"machine": ["apple", "Apple M1", 0, 8, 0, "darwin", "arm64"], "attendu": "petit metal"},
+{"machine": ["", "", 0, 16, 0], "attendu": "petit cpu"}
+]

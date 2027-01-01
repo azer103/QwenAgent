@@ -4,20 +4,20 @@
 
 # QwenAgent
 
-**A 35B coding agent that runs on your own PC, at about 120 tokens/s on an 8 GB graphics card.**
+**Qwen4 35B on your own computer, at about 120 tokens/s with an 8 GB graphics card. Free, private, uncensored.**
 
-![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-7aa2f7?style=flat-square)
-![NVIDIA 8 GB](https://img.shields.io/badge/NVIDIA-8%20GB%20VRAM-7aa2f7?style=flat-square)
+![Windows, macOS, Linux](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-7aa2f7?style=flat-square)
+![NVIDIA, AMD, Intel, Apple](https://img.shields.io/badge/NVIDIA%20%7C%20AMD%20%7C%20Intel%20%7C%20Apple-7aa2f7?style=flat-square)
 ![No npm packages](https://img.shields.io/badge/npm%20packages-0-7aa2f7?style=flat-square)
 [![MIT license](https://img.shields.io/badge/license-MIT-7aa2f7?style=flat-square)](LICENSE)
 
-[Install](#install) · [Install with an AI agent](#install-with-an-ai-agent) · [Speed](#speed) · [Problems](#problems) · [Français](README.fr.md)
+[Install](#install) · [Will it run on mine?](#will-it-run-on-my-computer) · [Speed](#speed) · [Questions](#questions) · [Problems](#problems) · [Français](README.fr.md)
 
 <img src="docs/screenshot.png" width="900" alt="QwenAgent adds a booking button to a bakery site and tests it in the built-in browser">
 
 </div>
 
-QwenAgent reads and edits your files, runs commands, tests the web pages it writes, and remembers what it learned. The model runs on your machine: no account, no API key, no bill. The interface is in French for now.
+QwenAgent reads and edits your files, runs commands, tests the web pages it writes, and remembers what it learned. The model runs on your machine: no account, no API key, no bill. The app is in English, or in French if your computer is.
 
 ## What it does
 
@@ -32,45 +32,63 @@ QwenAgent reads and edits your files, runs commands, tests the web pages it writ
 
 ## Install
 
-| You need | Tested with |
-|---|---|
-| Windows 10 or 11 | Windows 11 |
-| NVIDIA card, 8 GB or more | RTX 3070 Ti Laptop, 8 GB |
-| 16 GB of RAM | 16 GB DDR5 |
-| 60 GB free, on an SSD | NVMe SSD |
-| [Node.js](https://nodejs.org) 22.13 or newer | Node.js 26 |
-
-**1.** Get the code, or use **Code > Download ZIP** and unzip it.
+**Windows.** Open PowerShell (Windows key, type `powershell`, Enter), paste this line and press Enter:
 
 ```powershell
-git clone https://github.com/azer103/QwenAgent.git
+irm https://raw.githubusercontent.com/azer103/QwenAgent/main/install.ps1 | iex
 ```
 
-**2.** Open a terminal in the folder and check your PC. This changes nothing.
+**Mac and Linux.** In a terminal:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File install.ps1 -Check
+```sh
+curl -fsSL https://raw.githubusercontent.com/azer103/QwenAgent/main/install.sh | sh
 ```
 
-**3.** Install. It asks before downloading about 36 GB.
+That's all. The installer looks at your graphics card and memory, tells you which model it will take, and asks before it downloads. The app goes into the `QwenAgent` folder of your user, with a shortcut. No administrator rights. If it stops, paste the same line again: finished steps are kept.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File install.ps1
-```
+**Without a terminal (Windows):** [download the ZIP](https://github.com/azer103/QwenAgent/archive/refs/heads/main.zip), unzip it into a folder you will keep, then double-click `Install.cmd`.
 
-**4.** Open **QwenAgent** from the desktop.
-
-The installer builds the window from source, installs the [Strata](https://github.com/Niko1221/Strata) engine, downloads the model and its drafter from Hugging Face, and writes the fast settings. It needs no administrator rights. If it stops, run it again: finished steps are kept.
-
-## Install with an AI agent
-
-Paste this into Claude Code, Codex, Cursor or any agent that can run commands on your PC:
+<details><summary><b>With an AI agent</b> (Claude Code, Codex, Cursor…)</summary>
 
 ```text
-Install QwenAgent on this PC from https://github.com/azer103/QwenAgent
-Read AGENTS.md in that repository first and follow it. Run the check before anything else,
-tell me what it says, and ask me before the 36 GB download.
+Install QwenAgent on this computer from https://github.com/azer103/QwenAgent
+First read AGENTS.md in that repository and follow it. Run the check before anything else,
+tell me what it says, and ask me before downloading the model.
 ```
+
+</details>
+
+### Updates
+
+The app tells you when a new version is out. One click installs it; your conversations, your settings and the model stay.
+
+**Installed before January 1, 2027?** Your version cannot tell you yet. Paste this line once in PowerShell, and the next ones will come by themselves:
+
+```powershell
+irm https://raw.githubusercontent.com/azer103/QwenAgent/main/install/maj.mjs -OutFile "$env:TEMP\maj.mjs"; node "$env:TEMP\maj.mjs"
+```
+
+## Will it run on my computer?
+
+The installer takes Qwen4 35B wherever it can run, and a smaller model elsewhere.
+
+| Your computer | Model | Speed | Tested by the author |
+|---|---|---|---|
+| NVIDIA RTX with 8 GB or more, 16 GB of RAM | **Qwen4 35B** | about 120 tokens/s with 8 GB | yes, on an RTX 3070 Ti Laptop |
+| NVIDIA RTX with 6 GB, 16 GB of RAM | **Qwen4 35B** | about 25 | on the same card, limited to 6 GB |
+| NVIDIA RTX with 16 GB or more | **Qwen4 35B**, more precise build | not measured | no |
+| AMD Radeon RX 6600 to 6900, 7600 to 7900, 9060 and 9070 | **Qwen4 35B** | 120 to 130 [measured by Strata](https://github.com/Niko1221/Strata/blob/v0.2.41/docs/AMD_HIP.md) on a 16 GB RX 6800 XT | no |
+| Intel Arc B-series, NVIDIA GTX 10 | **Qwen4 35B** | not measured | no |
+| Mac M1 or newer, 24 GB or more, macOS 15 | **Qwen4 35B**, more precise build | not measured | no |
+| 6 GB card without enough RAM, 16 GB Mac | Ornith 1.5 9B | 35 with 6 GB, 54 with 8 GB | limited card, with Vulkan |
+| 4 GB card | Qwen3.5 4B | about 50 | limited card, with Vulkan |
+| No graphics card | Qwen3.5 4B | about 12 | yes, on a Core i5-12500H |
+
+"No" means that the engine lists this hardware, but nobody has confirmed QwenAgent on it yet. If Qwen4 35B does not start, the installer switches to the 9B model by itself.
+
+Qwen4 35B needs 60 GB free on an SSD (36 to download), the 9B needs 9 GB and the 4B 6 GB. To choose yourself: `install.ps1 -Model qwen4`, `ornith` or `petit` (`install.sh --model` on Mac and Linux).
+
+On Mac and Linux the app opens in your browser. The built-in browser and the photo sorter only exist on Windows.
 
 ## Speed
 
@@ -81,7 +99,23 @@ tell me what it says, and ask me before the 36 GB download.
 - A fresh install made with `install.ps1` averaged 103 to 106 tok/s on a short three-prompt test.
 - Switching between code and French at every message, with about 1 GB of the card used by other programs, gave 79 tok/s, against 44 before.
 
-Another PC will give other numbers.
+**What changes everything: free memory.** Same PC, same model, same test:
+
+| Situation | Code | Prose |
+|---|---|---|
+| Card and memory free | 130 to 170 | 104 |
+| Browser, Discord, Steam and animated wallpaper open (2.2 GB of the card taken, 3 GB of RAM free) | 81 | 41 |
+| Card limited to 6 GB, same programs open | 25 | 25 |
+
+To get close to 120: close games, animated wallpapers and browsers, plug the laptop in, keep the model on an SSD. 32 GB of RAM helps small cards a lot, because the experts that do not fit on the card wait in RAM instead of on the disk.
+
+**Measure your computer** (QwenAgent open, one minute, nothing is sent):
+
+```powershell
+node install/vitesse.mjs
+```
+
+Post the line it prints in the [speed results issue](https://github.com/azer103/QwenAgent/issues/1): it helps people who have the same card.
 
 The model has 10,240 experts and only about a third of them fit in 8 GB. Three things make up for that:
 
@@ -100,6 +134,28 @@ The third is an approximation, so quality was measured too:
 
 This is a small test: it would not show a small loss. With both setups, this 2-bit model sometimes drops a Chinese character into French text; with the fast settings, one reply right after a coding task ended in Chinese. Very long agent sessions were not tested, and Strata warns that this kind of setting can cause repetition there. To turn the approximation off, set `STRATA_ROUTE_PRIOR` and `STRATA_ROUTE_TAIL_SKIP` to `"0"` in the `strata.json` next to the model. French prose then runs at about 71 tok/s.
 
+## Questions
+
+**I have an AMD card, is it worse?** It should work, without one of the three accelerators: the DFlash2 drafter only exists for NVIDIA RTX, so Strata uses another one (MTP). Strata measured 120 to 130 tokens/s on an RX 6800 XT and 121 to 128 on an RX 7900 XTX, with builds close to this model. Expect less with 8 GB. I have no AMD card: tell me what you get.
+
+**And an AMD Ryzen processor?** No problem at all, the graphics card is what counts.
+
+**I have 8 GB of RAM.** Qwen4 35B needs 16. The installer will take the 9B or the 4B model.
+
+**I have a big card (16, 24, 32 GB).** You get a more precise build of the model, without the approximation described above.
+
+**Does my data go anywhere?** No. The model runs on your machine. The app goes online when the agent searches or opens a page, and reads one small file on GitHub to know if there is an update (Settings > App to turn it off).
+
+**Does it work offline?** Yes, once installed.
+
+**Is it as good as ChatGPT or Claude?** No. It is a 35-billion-parameter model compressed to 2.75 bits. It writes pages, scripts and small games, fixes code and explains things; it is wrong more often on big projects and on facts.
+
+**Is it really free?** Yes. The app is under the MIT license and the model under Apache-2.0. You pay for electricity.
+
+**How do I change the language?** Settings > General > Language.
+
+**Can I use it from my phone?** Yes, on the same Wi-Fi: Settings > iPhone gives a link, which also opens in an Android browser.
+
 ## Good to know
 
 - **The model is uncensored** ("abliterated"): it refuses very little. What you do with it is on you.
@@ -109,21 +165,23 @@ This is a small test: it would not show a small loss. With both setups, this 2-b
 
 ## Use another model
 
-- Any `.gguf` in `~/.lmstudio/models` shows up in the model menu. These run on llama.cpp: set `serverDir` and `cudaVendorDir` in `data/settings.json` to your LM Studio copies.
-- To use a server you already have, install with `-AppOnly`. Then in **Réglages > Moteur**, untick **Lancer le modèle local** and enter its OpenAI-compatible address.
+- Any `.gguf` in `~/.lmstudio/models` shows up in the model menu. These run on llama.cpp: `node install/leger.mjs --model ornith` installs it and sets up the app.
+- To use a server you already have, install with `-AppOnly`. Then in **Settings > Model**, untick **Run the model on this PC** and enter its OpenAI-compatible address.
 
 ## Problems
 
 | What you see | What to do |
 |---|---|
+| The install line is refused | Download the ZIP and double-click `Install.cmd`. |
+| Windows says "unknown publisher" | The app is not signed: the installer builds it on your PC from the code of this repository. |
 | The model does not start | Read `data/app.log` and `data/strata.log`. Close games and other programs that use the card. |
 | It is slower than expected | Browsers, Discord and animated wallpapers take graphics memory. Close them, then restart the model. |
-| A download stops moving | Press Ctrl+C and run `install.ps1` again. It continues where it stopped. |
-| Port 8080 is taken | Change the address in **Réglages > Moteur**, for example `http://127.0.0.1:8085`. |
+| A download stops moving | Press Ctrl+C and run the installer again. It continues where it stopped. |
+| Port 8080 is taken | Change the address in **Settings > Model**, for example `http://127.0.0.1:8085`. |
 | Replies repeat themselves | Turn off the approximation, see [Speed](#speed). |
 | Remove everything | Delete this folder, `%LOCALAPPDATA%\Strata`, `~/.lmstudio/dflash2`, and `qwen4-35b-a3b*` in `~/.lmstudio/models` and `~/.lmstudio/packs`. |
 
-The full install was run from zero in an empty user folder on the PC described above, not yet on another one. If yours fails, open an issue with the last lines on screen.
+The Qwen4 35B install was run from zero on the PC described above. At each change, the app and the small model are installed and tried automatically on Windows, macOS and Linux. If yours fails, open an [issue](https://github.com/azer103/QwenAgent/issues) with the last lines on screen.
 
 ## Credits
 

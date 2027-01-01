@@ -180,7 +180,7 @@ class MainForm : Form
             await Reconnect();
         };
         web.CoreWebView2.ProcessFailed += async delegate { await Reconnect(); };
-        web.CoreWebView2.NavigateToString("<html><body style='background:" + "#121216;color:#a3a3b0" + ";font:15px Segoe UI;display:flex;align-items:center;justify-content:center;height:100vh;margin:0'>Démarrage…</body></html>");
+        web.CoreWebView2.NavigateToString("<html><body style='background:" + "#121216;color:#a3a3b0" + ";font:15px Segoe UI;display:flex;align-items:center;justify-content:center;height:100vh;margin:0'>QwenAgent…</body></html>");
         for (int i = 0; i < 80 && !await Task.Run(() => Ping()); i++) await Task.Delay(400);
         web.CoreWebView2.Navigate(Url); if (nav != null) nav.Tourne();
     }
@@ -198,9 +198,9 @@ class MainForm : Form
     void StartServer()
     {
         if (Ping()) return;
-        var psi = new ProcessStartInfo("node", "server.js --no-window") { WorkingDirectory = dir, CreateNoWindow = true, UseShellExecute = false };
+        var psi = new ProcessStartInfo(File.Exists(Path.Combine(dir, "data", "node", "node.exe")) ? Path.Combine(dir, "data", "node", "node.exe") : "node", "server.js --no-window") { WorkingDirectory = dir, CreateNoWindow = true, UseShellExecute = false };
         try { Process.Start(psi); }
-        catch (Exception ex) { MessageBox.Show("Impossible de lancer Node.js (est-il installé ?)\n" + ex.Message, "QwenAgent"); }
+        catch (Exception ex) { MessageBox.Show((System.Globalization.CultureInfo.CurrentCulture.Name.StartsWith("fr") ? "Impossible de lancer Node.js (est-il installé ?)\n" : "Node.js could not be started (is it installed?)\n") + ex.Message, "QwenAgent"); }
     }
 
     static bool Ping()

@@ -1,11 +1,12 @@
 ---
 name: debogage
-description: Méthode pour corriger un bug ou une erreur (message d'erreur, programme qui plante, résultat faux).
+description: How to fix a bug or an error (error message, crash, wrong result) / Méthode pour corriger un bug ou une erreur.
 ---
-1. Reproduis : lance la commande qui échoue et lis le message d'erreur EN ENTIER (fichier, ligne, type d'erreur).
-2. Localise : read_file autour de la ligne indiquée ; grep le nom de la fonction ou de la variable en cause pour voir où elle est utilisée.
-3. Formule UNE hypothèse sur la cause, en une phrase. Si tu n'es pas sûr, ajoute un print/console.log ciblé et relance pour la confirmer.
-4. Corrige la cause, pas le symptôme : un seul changement à la fois avec edit_file.
-5. Relance exactement la même commande qu'à l'étape 1 et vérifie que l'erreur a disparu, puis lance les tests s'il y en a.
-6. Si ça échoue encore après 3 essais : arrête, résume ce que tu as essayé et ce que tu as observé, et demande une piste à l'utilisateur.
-7. Quand c'est réglé, si la cause pouvait se reproduire ailleurs, appelle retenir avec la leçon.
+Answer in the user's language.
+1. Reproduce: run the command that fails and read the WHOLE error message (file, line, type of error).
+2. Locate: read_file around that line; grep the name of the function or variable to see where it is used.
+3. State ONE hypothesis about the cause, in one sentence. If you are not sure, add a targeted print/console.log and run again to confirm it.
+4. Fix the cause, not the symptom: one change at a time, with edit_file.
+5. Run exactly the same command as in step 1 and check that the error is gone, then run the tests if there are any.
+6. Still failing after 3 tries: stop, sum up what you tried and what you saw, and ask the user for a lead.
+7. Once it is fixed, if the cause could come back elsewhere, call retenir with the lesson.

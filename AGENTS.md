@@ -2,23 +2,27 @@
 
 ## Install QwenAgent for a user
 
-Windows 10/11 with an NVIDIA card. Run everything from the repository folder, without administrator rights.
+Windows 10/11, macOS or Linux. Run everything from the repository folder, without administrator rights. On Mac and Linux, `install.sh` takes the same steps: `sh install.sh --check`, then `sh install.sh --yes`.
 
 1. Clone into a folder the user will keep. The app runs from there, so do not use a temporary folder.
-2. Check the PC. This changes nothing:
+2. Check the PC. This only adds a private copy of Node.js in `data/node` if there is none:
    `powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Check`
-   Exit code 0 means ready. On `STOP`, fix that one thing and run it again. Node.js: `winget install OpenJS.NodeJS.LTS`, then a new terminal. Report every `warn` to the user.
-3. Ask the user before going on: about 36 GB are downloaded, 60 GB must be free, and the model is uncensored.
+   Exit code 0 means ready. It names the model chosen for this computer (`install/materiel.mjs`). On `STOP`, fix that one thing and run it again. Report every `warn` to the user.
+3. Ask the user before going on: give the size of the download that the check printed (36 GB for Qwen4 35B, with 60 GB free), and say that the model is uncensored.
 4. After they say yes, run this in the background, because it lasts as long as the download:
    `powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Yes`
    If it fails, read its last lines, fix the cause and run the same command again. Finished steps are kept. If a download shows no progress for several minutes, stop the installer and run it again.
 5. Verify:
-   - start `QwenAgent.exe`
+   - start `QwenAgent.exe` (Mac and Linux: `node server.js`)
    - poll `http://127.0.0.1:7777/api/ping` until `llama` is `ready`; if it is `error`, the reason is in the `error` field
    - send one request to `http://127.0.0.1:8080/v1/chat/completions` (OpenAI format, model `qwen36`)
 6. Tell the user what was installed, where, and the speed you saw.
 
 Do not close the user's programs to free graphics memory, and do not turn on phone access. Suggest it and let them do it. Never print or share `data/settings.json`: it holds the phone key.
+
+## Update QwenAgent for a user
+
+`node install/maj.mjs` from the app's folder. It closes the app, replaces its files, builds the window again and reopens it. `data/` and the model are not touched. In a Git clone it only moves forward (`--ff-only`), and stops if the user changed the same files.
 
 ## Settings
 
@@ -39,12 +43,18 @@ Do not close the user's programs to free graphics memory, and do not turn on pho
 | `navigateur.js`, `native/Navigateur.cs` | the built-in browser: tabs, history, what is taken from Firefox, what the agent does in it, its pictures for the iPhone. `Navigateur.cs` holds the WebView2 pages and obeys over a local WebSocket, inside the window or in a program without a window |
 | `photos.html`, `photos.js`, `native/photos.py` | `/photos`, PC only: finds nude photos in a folder (iCloud for Windows), shows them blurred, sends the ticked ones to the recycle bin, with a Live Photo's video. Runs on the processor. Needs `pip install --no-deps timm pillow-heif==1.1.1` and the model of THIRD_PARTY.md in `data/photos/model.safetensors`. Test with neutral pictures in a copy, never on the user's |
 | `native/QwenAgent.cs` | the window (WebView2), C# 5, built by `native/build.ps1` with QwenAgent closed |
-| `install.ps1`, `install/` | installer, and the tests |
+| `install.ps1`, `Install.cmd`, `install.sh` | installers. Pasted as one line, they first download the app into `~/QwenAgent` |
+| `install/materiel.mjs`, `install/leger.mjs` | which model for which computer (`choisit`, its cases in `install/machines.json`); the small models with llama.cpp |
+| `install/maj.mjs`, `version.json` | the update: the app reads `version.json` on GitHub and offers it when the number is higher |
+| `langue.js`, `en.json` | English: the code stays in French, its sentences are replaced when a file is loaded or served |
+| `install/vitesse.mjs` | measures the speed of the running model, for the table in the README |
 | `skills/<name>/SKILL.md` | instructions the agent loads when a task matches |
 
 - No npm packages. Comments and interface text are in French.
 - `.gitignore` ignores everything not listed in it. Add a line there for each new top-level file.
-- Checks: `node --check server.js`, `node install/test.mjs` and `node install/test-atelier.mjs`.
+- Checks: `node --check server.js`, `node install/test.mjs`, `node install/test-atelier.mjs` and `node install/test-maj.mjs`. GitHub runs them on Windows, macOS and Linux, and installs the small model there.
+- Publish a version: change `version`, `fr` and `en` in `version.json` in the same push. Without a higher number, nobody is told.
+- New or changed French text on screen: add it to `en.json` (`textes`: the whole sentence between quotes, tags or `${}`; `brut`: a piece of code, when one word alone is ambiguous). No straight quote or backtick in the English text. `test-maj.mjs` fails when a sentence of `en.json` is no longer in the code, but not when one is missing.
 - Interface: below 760 px the panels become full pages with a bar at the bottom. Look at both sizes after a change, and type in it with a real keyboard: a comment in the middle of a line once turned every letter into a shortcut, and no script saw it.
 - First word: `litAvant` (`/api/avance`, sent by the page at the first letters typed) starts the model and makes it read everything before the user's sentence. An answer then starts 0.2 s after sending, instead of 3 to 8 s, or 25 s with the model asleep. It must build the same prompt and tools as `runAgent`.
 - The iPhone app calls `refresh()` in the page when it comes back to the front: keep that name.
