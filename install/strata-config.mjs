@@ -1,6 +1,6 @@
 // Turns the run config written by `strata launch` into the strata.json QwenAgent reads, with the measured fast settings.
 // Usage: node install/strata-config.mjs <launch folder> <models folder> <QwenAgent data folder> [rapide|exact|strata]
-// rapide: 8 to 12 GB NVIDIA cards, everything measured. exact: from 16 GB, same drafter but no routing shortcut and Strata's own memory margins.
+// rapide: 8 to 12 GB NVIDIA cards, everything measured. exact: from 16 GB, or 12 GB with 32 GB of RAM, same drafter but no routing shortcut and Strata's own memory margins.
 // strata: AMD, where DFlash2 does not exist. Strata's own settings, untouched.
 import fs from 'node:fs';
 import path from 'node:path';

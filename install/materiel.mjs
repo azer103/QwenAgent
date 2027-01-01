@@ -33,10 +33,12 @@ export function choisit(h, force) {
   // Qwen4 35B wherever it can run: measured at 25 tokens/s with 5 GB of graphics memory and 16 GB of RAM. Under 24 GB, a Mac would read it from its disk.
   let modele = strata && (mac ? h.ram >= 23 : g.vram >= 5.5 && h.ram >= 15) ? 'qwen4' : memoire >= 5.5 && h.ram >= 7 || h.ram >= 30 && memoire >= 3.5 ? 'ornith' : 'petit';
   if (force) { if (!MODELES[force]) throw new Error('Unknown model: ' + force); if (force === 'qwen4' && !strata) throw new Error('Qwen4 35B needs an NVIDIA card (GTX 10 or newer), a Radeon RX 6600 or newer, an Arc B-series or an Apple chip.'); modele = force; }
-  // rapide: measured with 8 GB, DFlash2 and the routing shortcut. exact: from 16 GB most experts fit, nothing is approximated. strata: no DFlash2 there (AMD, Intel, Mac, GTX 10), Strata's own settings.
-  const reglage = modele !== 'qwen4' ? '' : g.marque !== 'nvidia' || g.cap < 7.5 ? 'strata' : g.vram >= 15 ? 'exact' : 'rapide';
+  // Cards with room for the more precise build. 12 GB NVIDIA cards only with 32 GB of RAM: measured with that, not with less.
+  const large = g.vram >= 15 || g.marque === 'nvidia' && g.cap >= 7.5 && g.vram >= 11.5 && h.ram >= 30;
+  // rapide: measured with 8 GB, DFlash2 and the routing shortcut. exact: on large cards most experts fit, nothing is approximated. strata: no DFlash2 there (AMD, Intel, Mac, GTX 10), Strata's own settings.
+  const reglage = modele !== 'qwen4' ? '' : g.marque !== 'nvidia' || g.cap < 7.5 ? 'strata' : large ? 'exact' : 'rapide';
   // The IQ2_S build is the one that fits small cards. IQ3_XXS keeps more quality, and is the only one the Mac engine reads.
-  const version = modele !== 'qwen4' ? '' : mac || g.vram >= 15 ? 'GSQ-RCO-IQ3_XXS-abliterated' : 'GSQ-RCO-IQ2_S-abliterated';
+  const version = modele !== 'qwen4' ? '' : mac || large ? 'GSQ-RCO-IQ3_XXS-abliterated' : 'GSQ-RCO-IQ2_S-abliterated';
   const moteur = modele === 'qwen4' ? 'strata' : g.marque === 'nvidia' && g.cap >= 5 ? 'cuda' : mac ? 'metal' : g.marque ? 'vulkan' : 'cpu', backend = modele === 'qwen4' ? { amd: 'amd', intel: 'intel' }[g.marque] || '' : '';
   const ctx = modele === 'qwen4' || memoire >= 7.5 ? 65536 : 32768;
   return { modele, ...MODELES[modele], moteur, backend, reglage, version, ctx, gpu: g.nom, marque: g.marque, vram: g.vram, ram: h.ram, teste: reglage === 'rapide' && h.os === 'win32' };

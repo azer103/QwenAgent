@@ -1,6 +1,9 @@
 [
 {"machine": ["nvidia", "RTX 2060", 6, 16, 7.5], "attendu": "qwen4 strata rapide"},
 {"machine": ["nvidia", "RTX 3050 Ti Laptop", 4, 16, 8.6], "attendu": "petit cuda"},
+{"machine": ["nvidia", "RTX 3080 Ti", 12, 32, 8.6], "attendu": "qwen4 strata exact"},
+{"machine": ["nvidia", "RTX 3060", 12, 16, 8.6], "attendu": "qwen4 strata rapide"},
+{"machine": ["nvidia", "RTX 3080", 10, 32, 8.6], "attendu": "qwen4 strata rapide"},
 {"machine": ["nvidia", "RTX 5090", 32, 64, 12.0], "attendu": "qwen4 strata exact"},
 {"machine": ["nvidia", "GTX 1080", 8, 16, 6.1], "attendu": "qwen4 strata strata"},
 {"machine": ["nvidia", "RTX 4060", 8, 8, 8.9], "attendu": "ornith cuda"},
