@@ -34,14 +34,17 @@ function carte(exe) {
   const l = [...r.stdout.matchAll(/^\s+(\w+\d+): (.+) \((\d+) MiB/gm)].map(m => ({ id: m[1], nom: m[2], mo: +m[3] })), vraies = l.filter(x => !/Iris|UHD|HD Graphics|Radeon(\(TM\))? Graphics|llvmpipe|Paravirtual/i.test(x.nom)); return (vraies.length ? vraies : l.filter(x => !/llvmpipe|Paravirtual/i.test(x.nom))).sort((a, b) => b.mo - a.mo)[0] || '';
 }
 
-const dit = t => console.log('  ' + t), i = process.argv.indexOf('--model'), c = choisit(detecte(), i > 0 ? process.argv[i + 1] : '');
+const dit = t => console.log('  ' + t), i = process.argv.indexOf('--model'), seul = process.argv.includes('--moteur'), c = choisit(detecte(), seul ? 'petit' : i > 0 ? process.argv[i + 1] : ''); // --moteur: only the engine, for a model added from the app, which writes the settings itself
 try {
   if (c.modele === 'qwen4') throw new Error('Qwen4 35B is installed by install.ps1 or install.sh.');
   // A driver that is missing or too old: the next engine in the list, and the processor at worst.
   let exe, gpu; for (const q of [...new Set([c.moteur, ...(c.moteur === 'cuda' ? ['vulkan'] : []), 'cpu'])]) { dit(`llama.cpp ${VERSION} (${q})`); const x = moteur(q); if (!x) continue; exe = x; gpu = carte(exe); if (q === 'cpu' || gpu) break; dit(`no graphics card answers with ${q}`); }
   if (!exe) throw new Error(`There is no llama.cpp for ${process.platform} ${process.arch}. Use the app alone (-AppOnly or --app-only) with your own model server.`);
-  dit(gpu ? `graphics card: ${gpu.nom}` : 'no graphics card: the processor will do the work, slowly'); dit(`${c.nom}, ${c.go} GB`);
+  dit(gpu ? `graphics card: ${gpu.nom}` : 'no graphics card: the processor will do the work, slowly');
+  const reglages = { serverDir: path.dirname(exe), threads: Math.max(2, Math.min(8, Math.floor(os.cpus().length / 2))), llamaArgs: ['--load-mode', 'none', ...(gpu ? ['--device', gpu.id] : ['--device', 'none'])] };
+  if (seul) { console.log('MOTEUR ' + JSON.stringify(reglages)); process.exit(0); }
+  dit(`${c.nom}, ${c.go} GB`);
   const model = path.join(LMS, c.depot, c.fichier); prend(`https://huggingface.co/${c.depot}/resolve/${c.commit}/${c.fichier}`, model, c.sha256);
   const f = path.join(DATA, 'settings.json'); let avant = {}; try { avant = JSON.parse(fs.readFileSync(f, 'utf8')); } catch {}
-  fs.writeFileSync(f, JSON.stringify({ ...avant, model, ctx: c.ctx, serverDir: path.dirname(exe), threads: Math.max(2, Math.min(8, Math.floor(os.cpus().length / 2))), llamaArgs: ['--load-mode', 'none', ...(gpu ? ['--device', gpu.id] : ['--device', 'none'])] }, null, 2)); dit('settings written');
+  fs.writeFileSync(f, JSON.stringify({ ...avant, model, ctx: c.ctx, ...reglages }, null, 2)); dit('settings written');
 } catch (e) { console.error('  ' + e.message); process.exit(1); }

@@ -21,6 +21,7 @@ QwenAgent lit et modifie tes fichiers, lance des commandes, teste les pages web 
 - **Tout dans une fenêtre :** à côté de la conversation, un navigateur qui reprend tes connexions, tes favoris et ton historique de Firefox (jamais tes mots de passe enregistrés), des terminaux, les fichiers du projet, ce qui a changé et les tâches. L'agent peut se servir du navigateur et lire ton terminal.
 - **Revient en arrière :** il garde chaque fichier tel qu'il était avant une demande, et un clic y ramène. Mode plan, sous-agents, tâches prévues, commandes « / » et crochets y sont aussi.
 - **Tient la distance :** 64k tokens de contexte, résumés tout seuls quand ça se remplit.
+- **Prend le modèle que tu veux :** Réglages > Ajouter un modèle cherche sur Hugging Face, conseille la version qui va à ta carte et l'installe. Un bouton retrouve aussi les modèles déjà sur ton disque (Ollama, LM Studio, Jan…), sans les copier. Chacun reçoit ses réglages : longueur de conversation, mémoire, accélération.
 - **S'étend :** connecteurs MCP, skills (un dossier avec un `SKILL.md`) et leçons gardées pour la prochaine fois.
 - **Te suit :** la même interface sur ton téléphone, navigateur et terminal compris, sur le même Wi-Fi.
 - **Reste léger :** un serveur Node.js sans paquet npm et une petite fenêtre native. Le modèle se décharge après 10 minutes sans rien faire.

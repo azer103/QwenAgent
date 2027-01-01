@@ -3,7 +3,7 @@
 const Langue = globalThis.qaLangue ||= require('./langue.js');
 if (Langue.LANGUE === 'en' && !globalThis.qaTraduit) { globalThis.qaTraduit = true; Langue.installe(); delete require.cache[__filename]; require(__filename); return; } // ce fichier se recharge, traduit
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
-const { spawn, execFile, execFileSync } = require('child_process'), J = require('./commun.js'), Atelier = require('./atelier.js'), Navigateur = require('./navigateur.js'), Metrics = require('./metrics.js');
+const { spawn, execFile, execFileSync } = require('child_process'), J = require('./commun.js'), Atelier = require('./atelier.js'), Navigateur = require('./navigateur.js'), Metrics = require('./metrics.js'), Modeles = require('./modeles.js');
 
 const APP = __dirname, DATA = path.join(APP, 'data'), SESS = path.join(DATA, 'sessions'), SKILLS = path.join(APP, 'skills');
 for (const d of [DATA, SESS, SKILLS]) fs.mkdirSync(d, { recursive: true });
@@ -46,18 +46,25 @@ async function llamaUp() {
 }
 // Modèles .gguf installés (dossier de LM Studio) : l'utilisateur choisit dans l'appli.
 const LABELS = [[/Qwen4-35B/i, 'Qwen4 35B', 'le plus fort'], [/Ornith-1\.5-9B/i, 'Ornith 1.5 9B', 'code, rapide (conseillé)'], [/Qwen3\.5-4B/i, 'Qwen3.5 4B', 'le plus rapide, tâches simples']];
+const fichiersLms = () => { try { return fs.readdirSync(path.join(LMS, 'models'), { recursive: true }); } catch { return []; } };
+const EXE = WIN ? 'llama-server.exe' : 'llama-server', CHEMINS = WIN ? '' : `${process.env.PATH}:/opt/homebrew/bin:/usr/local/bin`;
+const modeles = Modeles({ APP, DATA, LMS, HOME, log, readJSON, writeJSON, connus: () => [...fichiersLms().map(f => path.join(LMS, 'models', f)), ...modeles.ajoutes().map(m => m.path)],
+  moteurPret: () => fs.existsSync(path.join(settings.serverDir, EXE)) || !WIN && CHEMINS.split(':').some(d => d && fs.existsSync(path.join(d, EXE))), metMoteur: r => { Object.assign(settings, r); writeJSON(SETTINGS_FILE, settings); } });
+// Un modèle que l'installateur n'a pas choisi : ses réglages sont calculés (modeles.js). Ceux de LABELS gardent les leurs, mesurés.
+const ajoute = f => !fs.existsSync(path.join(path.dirname(f), 'strata.json')) && (!!modeles.nomDe(f) || !LABELS.some(([re]) => re.test(f)) && !fs.existsSync(path.join(path.dirname(f), 'template-agent.jinja')));
+const ctxDe = (f = settings.model) => settings.manageServer && ajoute(f) ? modeles.ctxDe(f, settings) : settings.ctx, secours = new Set();
 function listModels() {
-  const root = path.join(LMS, 'models'); let files = [];
-  try { files = fs.readdirSync(root, { recursive: true }); } catch {}
+  const root = path.join(LMS, 'models'), files = fichiersLms();
   // À côté d'un strata.json, le -00001-of- est le fichier d'origine du même modèle : ne pas le lister deux fois.
   const double = f => /-00001-of-/i.test(f) && files.includes(path.join(path.dirname(f), 'strata.json'));
-  return files.filter(f => /\.gguf$/i.test(f) && !/mmproj|imatrix|-000(?!01)\d\d-of-/i.test(f) && !double(f)).map(f => {
+  return files.filter(f => /\.gguf$/i.test(f) && !/mmproj|imatrix|-000(?!01)\d\d-of-/i.test(f) && !double(f) && modeles.entier(path.join(root, f))).map(f => {
     const p = path.join(root, f), l = LABELS.find(([re]) => re.test(f));
-    return { path: p, name: l?.[1] || path.basename(f, '.gguf'), hint: l?.[2] || '', size: fs.statSync(p).size };
-  }).sort((a, b) => b.size - a.size);
+    return { path: p, name: modeles.nomDe(p) || l?.[1] || path.basename(f, '.gguf'), hint: !modeles.nomDe(p) && l?.[2] || '', size: modeles.poids(p) };
+  }).concat(modeles.ajoutes().map(m => ({ path: m.path, name: m.name, hint: '', size: modeles.poids(m.path) }))).sort((a, b) => b.size - a.size);
 }
 // want : le modèle voulu. La carte graphique n'en tient qu'un : on change, sauf si une autre tâche se sert de celui qui est chargé.
 async function ensureLlama(want = settings.model, run) {
+  if (ajoute(want)) { const avant = settings.model; await modeles.machine(); if (want === avant) want = settings.model; } // avant tout le reste : il a pu changer de modèle pendant ce temps
   if (llama && llamaModel !== want && [...runs.values()].some(r => r !== run && r.modele === llamaModel)) want = llamaModel;
   if (llama && llamaModel !== want) { bascule = true; try { await stopLlama(); } finally { bascule = false; } }
   if (llama && llamaState === 'ready') return; // occupé, il peut tarder à répondre à /health : ce n'est pas une panne
@@ -65,9 +72,9 @@ async function ensureLlama(want = settings.model, run) {
   if (!settings.manageServer) { llamaState = 'down'; throw new Error(`Le modèle ne répond pas sur ${settings.apiUrl}`); }
   if (llamaState !== 'starting') {
     if (!fs.existsSync(want)) { llamaState = 'error'; llamaErr = 'Modèle introuvable : ' + want; throw new Error(llamaErr); }
-    llamaState = 'starting'; llamaErr = ''; llamaTail = ''; llamaModel = want;
+    llamaState = 'starting'; llamaErr = ''; llamaTail = ''; llamaModel = want; const neuf = ajoute(want);
     const port = new URL(settings.apiUrl).port || '8080', big = fs.statSync(want).size > 8e9;
-    const args = ['-m', want, '--fit', 'on', '--fit-target', '500', '-c', String(settings.ctx), '-np', '1',
+    const args = neuf ? [...modeles.args(want, settings, secours.has(want)), '--port', port, '--host', '127.0.0.1', '--alias', settings.modelName] : ['-m', want, '--fit', 'on', '--fit-target', '500', '-c', String(settings.ctx), '-np', '1',
       '-fa', 'on', '-ctk', settings.kvType, '-ctv', settings.kvType, '--jinja', '-t', String(settings.threads),
       // Par défaut llama-server garde jusqu'à 8 Go de vieilles conversations en RAM.
       '--cache-ram', big ? '0' : '512', '--ctx-checkpoints', '6',
@@ -76,7 +83,7 @@ async function ensureLlama(want = settings.model, run) {
       '--port', port, '--host', '127.0.0.1', '--alias', settings.modelName];
     const template = path.join(path.dirname(want), 'template-agent.jinja');
     if (fs.existsSync(template)) args.push('--chat-template-file', template);
-    if (settings.mtp && /MTP/.test(want)) args.push('--spec-type', 'draft-mtp');
+    if (!neuf && settings.mtp && /MTP/.test(want)) args.push('--spec-type', 'draft-mtp');
     // Un strata.json à côté du modèle : il tourne avec Strata (même API), mesuré ici 3 à 4 fois plus rapide que llama.cpp sur Qwen4 35B.
     const strata = readJSON(path.join(path.dirname(want), 'strata.json'), null);
     // Strata installé dans un dossier à part a son propre dossier local/ ; sinon il range tout dans %LOCALAPPDATA%.
@@ -85,25 +92,27 @@ async function ensureLlama(want = settings.model, run) {
       strata.args[strata.args.indexOf('--max-context') + 1] = String(settings.ctx);
       writeJSON(path.join(DATA, 'strata.json'), strata);
     }
-    const exe = WIN ? 'llama-server.exe' : 'llama-server', ici = WIN || fs.existsSync(path.join(settings.serverDir, exe));
+    const ici = WIN || fs.existsSync(path.join(settings.serverDir, EXE));
     const p = llama = strata ? spawn(path.join(strata.cwd, WIN ? 'python/python.exe' : 'python/bin/python3'), ['-m', 'serve.server', '--engine', 'strata', '--config', path.join(DATA, 'strata.json'), '--host', '127.0.0.1', '--port', port, '--parallel', '1'], {
       cwd: strata.cwd, windowsHide: true, detached: !WIN, stdio: ['ignore', 'ignore', 'pipe'],
       env: { ...process.env, ...(fs.existsSync(strataLocal) && { LOCALAPPDATA: strataLocal }), PYTHONUTF8: '1', PYTHONNOUSERSITE: '1' },
-    }) : spawn(ici ? path.join(settings.serverDir, exe) : exe, args, {
+    }) : spawn(ici ? path.join(settings.serverDir, EXE) : EXE, args, {
       cwd: ici ? settings.serverDir : undefined, windowsHide: true, detached: !WIN, stdio: ['ignore', 'ignore', 'pipe'],
-      env: { ...process.env, PATH: WIN ? `${settings.serverDir};${settings.cudaVendorDir};${process.env.PATH}` : `${process.env.PATH}:/opt/homebrew/bin:/usr/local/bin`, ...(!WIN && ici && { LD_LIBRARY_PATH: settings.serverDir }) }, // Mac et Linux : celui de l'installateur, sinon celui de Homebrew ou du PATH
+      env: { ...process.env, PATH: WIN ? `${settings.serverDir};${settings.cudaVendorDir};${process.env.PATH}` : CHEMINS, ...(!WIN && ici && { LD_LIBRARY_PATH: settings.serverDir }) }, // Mac et Linux : celui de l'installateur, sinon celui de Homebrew ou du PATH
     });
     // Priorité basse : le modèle prend le CPU libre, mais Windows et les fenêtres restent fluides pendant qu'il génère.
     try { os.setPriority(p.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
     p.stderr.on('data', d => { llamaTail = (llamaTail + d).slice(-4000); });
     const gone = why => {
       if (llama !== p) return; llama = null; // arrêté exprès, ou déjà remplacé par un autre modèle
-      if (llamaState === 'starting') { llamaState = 'error'; llamaErr = why + ' ' + llamaTail.slice(-600); } else llamaState = 'down';
+      if (llamaState === 'starting' && neuf && !secours.has(want) && !/unknown model architecture|ENOENT/.test(why + llamaTail)) { log('llama', 'nouvel essai sans accélération', llamaTail.slice(-600)); secours.add(want); llamaState = 'relance'; return; } // le moteur a refusé un réglage : la boucle d'attente le relance au plus simple
+      if (llamaState === 'starting') { llamaState = 'error'; if (/unknown model architecture/.test(llamaTail)) { llamaErr = 'Ce modèle est trop récent pour le moteur de QwenAgent. Choisis-en un autre.'; return log('llama', why, llamaTail.slice(-600)); } llamaErr = why + ' ' + llamaTail.slice(-600); } else llamaState = 'down';
       log('llama', why, llamaTail.slice(-600));
     };
     p.on('error', e => gone(e.message)); p.on('exit', code => gone(`Le modèle s'est arrêté (code ${code}).`));
   }
   for (let t = 0; t < 600; t++) {
+    if (llamaState === 'relance') return ensureLlama(want, run);
     if (llamaState === 'error') throw new Error(llamaErr);
     if (llamaState === 'down' && !bascule) throw new Error('Le modèle a été arrêté.');
     if (await llamaUp()) return (llamaState = 'ready');
@@ -453,7 +462,7 @@ async function generate(messages, signal, emit, extra, onEvent, run) {
 let dejaLu = null; // { cle, ctrl }
 async function litAvant(b) {
   const s = b.id ? loadSess(b.id) : { mode: b.mode === 'chat' ? 'chat' : 'code', cwd: b.cwd || settings.cwd, messages: [] };
-  if (!s || runs.size || (s.ctxUsed || 0) > settings.ctx * settings.compactAt) return;
+  if (!s || runs.size || (s.ctxUsed || 0) > ctxDe() * settings.compactAt) return;
   lastUse = Date.now(); await ensureLlama(settings.model); if (runs.size) return;
   const body = corps([{ role: 'system', content: systemPrompt(s) }, ...s.messages.map(nu)], { tools: allTools(s), chat_template_kwargs: { enable_thinking: !!settings.thinking }, add_generation_prompt: false, max_tokens: 1 }), cle = llama?.pid + body;
   if (dejaLu?.cle === cle) return; dejaLu?.ctrl.abort(); const l = dejaLu = { cle, ctrl: new AbortController() };
@@ -467,7 +476,7 @@ async function compact(sess, emit, signal, run) {
   const lines = sess.messages.map(m => m.role === 'tool' ? `[résultat outil] ${String(m.content).slice(0, 1500)}`
     : m.role === 'assistant' ? `[assistant] ${m.content || ''}${m.tool_calls ? ' ' + m.tool_calls.map(c => `{${c.function.name} ${c.function.arguments.slice(0, 400)}}`).join(' ') : ''}`
     : `[${m.role}] ${m.content}`);
-  let transcript = lines.join('\n'); const maxChars = settings.ctx * 0.55 * 3.5;
+  let transcript = lines.join('\n'); const maxChars = ctxDe() * 0.55 * 3.5;
   if (transcript.length > maxChars) transcript = '…' + transcript.slice(-maxChars);
   let summary = '';
   await generate([{ role: 'system', content: 'Tu résumes des conversations entre un utilisateur et un agent de programmation.' },
@@ -476,7 +485,7 @@ async function compact(sess, emit, signal, run) {
   if (!summary.trim()) throw new Error('Le résumé est vide, conversation gardée telle quelle.');
   sess.messages = [{ role: 'user', content: `[Résumé de la conversation précédente]\n${summary}\n\n(Continue à partir de là.)${sess.stepText ? '\n\nConsignes de l\'étape en cours du skill, à suivre à la lettre :\n' + sess.stepText : ''}` }];
   sess.ctxUsed = estTokens(sess.messages) + 2500; if (sess.stepAt != null) sess.stepAt = 1; // le résumé compte comme un message
-  saveSess(sess); emit({ type: 'compact', summary, used: sess.ctxUsed, ctx: settings.ctx });
+  saveSess(sess); emit({ type: 'compact', summary, used: sess.ctxUsed, ctx: ctxDe() });
 }
 
 function stepAllows(sess, name, args) {
@@ -498,7 +507,7 @@ async function runAgent(sess, emit, run) {
   for (let step = 0; step < 100; step++) {
     // Messages envoyés par l'utilisateur pendant la tâche : ajoutés avant le prochain tour du modèle.
     for (const m of run.queue.splice(0)) sess.messages.push(m.note ? m : { ...m, content: `[Message de l'utilisateur envoyé pendant ta tâche]\n${m.content}` });
-    if ((sess.ctxUsed || 0) > settings.ctx * settings.compactAt) await compact(sess, emit, signal, run);
+    if ((sess.ctxUsed || 0) > ctxDe(run.modele) * settings.compactAt) await compact(sess, emit, signal, run);
     // Réglages d'échantillonnage recommandés pour Qwen ; presence_penalty limite les répétitions sans fin.
     let content = '', usage = null, timings = null, drafted = 0; const calls = [];
     const think = !empty && (!!settings.thinking || sess.stepAt != null); // sans réflexion, il ne suit pas les étapes d'un skill
@@ -520,7 +529,7 @@ async function runAgent(sess, emit, run) {
     } catch (e) { if (content.trim()) { sess.messages.push({ role: 'assistant', content: content.split('</think>').pop().trim() }); saveSess(sess); } throw e; } // arrêt ou panne : on garde ce qui est déjà écrit
     const list = calls.filter(Boolean).map((c, i) => ({ ...c, id: c.id || `call_${Date.now()}_${i}` }));
     sess.ctxUsed = usage ? usage.prompt_tokens + usage.completion_tokens : estTokens(sess.messages) + 3000;
-    emit({ type: 'usage', used: sess.ctxUsed, ctx: settings.ctx, tps: timings?.predicted_per_second });
+    emit({ type: 'usage', used: sess.ctxUsed, ctx: ctxDe(run.modele), tps: timings?.predicted_per_second });
     // Le modèle laisse parfois fuiter une réflexion terminée par </think> dans la réponse : on garde la fin.
     const msg = { role: 'assistant', content: content.split('</think>').pop().split('<tool_call>')[0].trim() }; if (list.length) msg.tool_calls = list;
     sess.messages.push(msg); saveSess(sess);
@@ -751,7 +760,7 @@ const quiAttend = () => [...runs].filter(([, r]) => r.perms.size).map(([id]) => 
 function state() {
   return {
     settings, langue: Langue.LANGUE, version: VERSION.version, maj: majDispo, sessions: listSess(), running: [...runs.keys()], skills: listSkills(), skillsDir: SKILLS, llama: { state: llamaState, error: llamaErr },
-    win: WIN, models: settings.manageServer ? listModels() : [],
+    win: WIN, models: settings.manageServer ? listModels() : [], ctx: ctxDe(),
     mcpText: fs.readFileSync(MCP_FILE, 'utf8'),
     mcp: [...mcp].map(([name, st]) => ({ name, status: st.status, tools: st.tools.length, error: st.error.slice(-300) })),
     lessons: lessons(), attend: quiAttend(), phone: { on: !!phoneSrv, error: phoneErr, urls: liens() },
@@ -887,6 +896,10 @@ async function handle(req, res) {
         await compact(s, () => {}, new AbortController().signal);
         return json(res, { ok: true, used: s.ctxUsed });
       }
+      case '/api/modeles': { // ajouter des modèles : il lit le disque et télécharge, donc jamais par le Wi-Fi
+        if (req.socket.localPort !== settings.port) return json(res, { error: 'À faire sur le PC.' }, 403);
+        return json(res, await modeles.route(b, settings.model));
+      }
       case '/api/maj': { // la mise à jour : install/maj.mjs télécharge, ferme l'appli, remplace ses fichiers et la rouvre
         if (req.socket.localPort !== settings.port) return json(res, { error: 'À faire sur le PC.' }, 403);
         if (runs.size || atelier.enCours()) return json(res, { error: 'Une tâche est en cours : attends la fin ou arrête-la avant de mettre à jour.' }, 409);
@@ -922,14 +935,14 @@ function syncPhone() {
 
 async function shutdown() {
   for (const r of runs.values()) r.ctrl.abort();
-  atelier.arrete(); nav.arrete();
+  atelier.arrete(); nav.arrete(); modeles.arrete();
   stopAllMcp(); await stopLlama(); server.close(); phoneSrv?.close(); previewSrv?.close(); setTimeout(() => process.exit(0), 300);
 }
 // Personne depuis 90 s : on quitte et on libère toute la RAM (sauf si le téléphone doit pouvoir se connecter).
 // 10 min sans message : le modèle est déchargé même fenêtre ouverte, il redémarre au prochain message.
 setInterval(() => {
   if (runs.size) return;
-  if (!settings.phoneAccess && !atelier.enCours() && Date.now() - lastPing > 90000) shutdown();
+  if (!settings.phoneAccess && !atelier.enCours() && !modeles.enCours() && Date.now() - lastPing > 90000) shutdown();
   else if (Date.now() - lastUse > 600000 && llamaState === 'ready') stopLlama();
 }, 30000);
 

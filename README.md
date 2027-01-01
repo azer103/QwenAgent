@@ -26,6 +26,7 @@ QwenAgent reads and edits your files, runs commands, tests the web pages it writ
 - **Everything in one window:** next to the conversation, a browser that takes over your Firefox sign-ins, bookmarks and history (never your saved passwords), terminals, the project's files, what changed, and the tasks. The agent can use the browser and read your terminal.
 - **Lets you go back:** it keeps each file as it was before a request, and one click returns there. Plan mode, sub-agents, scheduled tasks, slash commands and hooks are there too.
 - **Keeps going:** 64k tokens of context, summarized automatically when it fills up.
+- **Takes the model you want:** Settings > Add a model searches Hugging Face, recommends the version that suits your card and installs it. One button also finds the models already on your disk (Ollama, LM Studio, Jan…), without copying them. Each one gets its own settings: conversation length, memory, acceleration.
 - **Extends:** MCP connectors, skills (a folder with a `SKILL.md`), and lessons it saves for next time.
 - **Follows you:** the same interface on your phone, browser and terminal included, on the same Wi-Fi.
 - **Stays light:** one Node.js server with no npm packages, and a small native window. The model unloads after 10 idle minutes.
