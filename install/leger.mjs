@@ -38,7 +38,7 @@ const dit = t => console.log('  ' + t), i = process.argv.indexOf('--model'), c =
 try {
   if (c.modele === 'qwen4') throw new Error('Qwen4 35B is installed by install.ps1 or install.sh.');
   // A driver that is missing or too old: the next engine in the list, and the processor at worst.
-  let exe, gpu; for (const q of [...new Set([c.moteur, ...(c.moteur === 'cuda' ? ['vulkan'] : []), 'cpu'])]) { dit(`llama.cpp ${VERSION} (${q})`); exe = moteur(q); if (!exe) continue; gpu = carte(exe); if (q === 'cpu' || gpu) break; dit(`no graphics card answers with ${q}`); }
+  let exe, gpu; for (const q of [...new Set([c.moteur, ...(c.moteur === 'cuda' ? ['vulkan'] : []), 'cpu'])]) { dit(`llama.cpp ${VERSION} (${q})`); const x = moteur(q); if (!x) continue; exe = x; gpu = carte(exe); if (q === 'cpu' || gpu) break; dit(`no graphics card answers with ${q}`); }
   if (!exe) throw new Error(`There is no llama.cpp for ${process.platform} ${process.arch}. Use the app alone (-AppOnly or --app-only) with your own model server.`);
   dit(gpu ? `graphics card: ${gpu.nom}` : 'no graphics card: the processor will do the work, slowly'); dit(`${c.nom}, ${c.go} GB`);
   const model = path.join(LMS, c.depot, c.fichier); prend(`https://huggingface.co/${c.depot}/resolve/${c.commit}/${c.fichier}`, model, c.sha256);
