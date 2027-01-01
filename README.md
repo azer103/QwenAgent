@@ -19,6 +19,10 @@
 
 QwenAgent reads and edits your files, runs commands, tests the web pages it writes, and remembers what it learned. The model runs on your machine: no account, no API key, no bill. The app is in English, or in French if your computer is.
 
+## Check your computer first
+
+`node install/preflight.mjs` prints the OS, CPU, RAM, graphics card, driver and free disk, the model that fits and any blocker. It installs nothing. `--profile amd` (or `nvidia`, `cpu`, `lowvram`, `nodriver`, `lowdisk`) shows the answer for a simulated machine.
+
 ## What it does
 
 - **Works in a folder:** reads, writes, edits, searches, runs PowerShell, and asks before it touches anything unless you tell it not to.
