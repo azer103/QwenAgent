@@ -83,7 +83,7 @@ L'installateur prend Qwen4 35B partout où il peut tourner, et un modèle plus p
 |---|---|---|---|
 | NVIDIA RTX 8 Go ou plus, 16 Go de RAM | **Qwen4 35B** | environ 120 tokens/s avec 8 Go | oui, sur une RTX 3070 Ti portable |
 | NVIDIA RTX 6 Go, 16 Go de RAM | **Qwen4 35B** | environ 25 | sur la même carte, bridée à 6 Go |
-| NVIDIA RTX 12 Go, 32 Go de RAM | **Qwen4 35B**, version plus précise | environ 113 sur une RTX 3080 Ti, avec Strata seul | non |
+| NVIDIA RTX 12 Go, 32 Go de RAM | **Qwen4 35B**, version plus précise | 170 (prose) à 360 (code) sur une RTX 3080 Ti, avec Strata seul | non |
 | NVIDIA RTX 16 Go ou plus | **Qwen4 35B**, version plus précise | pas mesurée | non |
 | AMD Radeon RX 6600 à 6900, 7600 à 7900, 9060 et 9070 | **Qwen4 35B** | 120 à 130 [mesurés par Strata](https://github.com/Niko1221/Strata/blob/v0.2.41/docs/AMD_HIP.md) sur une RX 6800 XT de 16 Go | non |
 | Intel Arc série B, NVIDIA GTX 10 | **Qwen4 35B** | pas mesurée | non |
