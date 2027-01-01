@@ -5,8 +5,9 @@ Environment: Ubuntu 24.04 container, Node 22.22, 2 threads, 8 GB RAM, no GPU, no
 ## Passed
 - `node --check` on every JS file, `sh -n` on the shell scripts
 - `install/test.mjs`, `install/test-maj.mjs`, `install/test-linux-ui.mjs`
-- `node --test install/test-fixes.mjs` (14 tests)
+- `node --test install/test-fixes.mjs` (15 tests)
 - `sh install.sh --check`
+- GUI in headless Chrome: 15 themes apply, every effect toggle, snow clears when off, glass on/off, settings survive reload, no console errors
 - TUI in a real PTY against the real server and a mock engine: render, colours, cursor, resize, quit
 
 ## Pre-check results
@@ -22,7 +23,7 @@ Environment: Ubuntu 24.04 container, Node 22.22, 2 threads, 8 GB RAM, no GPU, no
 
 ## Not tested
 - Any physical GPU, real inference, Strata, model or engine downloads from the internet
-- GUI in a browser: the effects fixes have no automated test and were not seen on screen
+- GUI on a real desktop browser with a GPU; cursor-trail fade and theme import/export by hand
 - macOS, Windows, Debian, and the GitHub Actions workflow itself
 - `desktop-file-validate` and `shellcheck` (not installed)
 

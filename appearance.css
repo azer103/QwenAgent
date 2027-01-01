@@ -1,7 +1,9 @@
 /* QwenAgent Appearance Lab: progressive enhancement, with a fully usable solid fallback. */
 #qa-effects{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:1}
 #qa-effects canvas{display:block;width:100%;height:100%}
-#qa-aurora{position:absolute;inset:-18%;opacity:0;filter:blur(58px);transition:opacity .5s ease;background:radial-gradient(ellipse at 18% 28%,#79a8ff35,transparent 42%),radial-gradient(ellipse at 78% 24%,#c58cff2c,transparent 38%),radial-gradient(ellipse at 54% 84%,#4fd1b52c,transparent 44%);animation:qa-aurora 28s ease-in-out infinite alternate}
+body.qa-glass #qa-effects{background:radial-gradient(circle at 10% 18%,color-mix(in srgb,var(--bleu) 46%,transparent),transparent 34%),radial-gradient(circle at 86% 12%,color-mix(in srgb,var(--bleu2) 30%,transparent),transparent 32%),radial-gradient(circle at 68% 92%,color-mix(in srgb,var(--bleu) 34%,transparent),transparent 38%)}
+body.qa-ambient #qa-effects{box-shadow:inset 0 0 140px color-mix(in srgb,var(--bleu) 24%,transparent)}
+#qa-aurora{position:absolute;inset:-18%;opacity:0;filter:blur(58px);transition:opacity .5s ease;background:radial-gradient(ellipse at 18% 28%,color-mix(in srgb,var(--bleu) 42%,transparent),transparent 42%),radial-gradient(ellipse at 78% 24%,color-mix(in srgb,var(--bleu2) 32%,transparent),transparent 38%),radial-gradient(ellipse at 54% 84%,#4fd1b540,transparent 44%);animation:qa-aurora 28s ease-in-out infinite alternate}
 body.qa-aurora #qa-aurora{opacity:.9}
 #qa-scanlines{position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(0deg,#0000 0 2px,#00000018 3px 4px);mix-blend-mode:overlay}
 body.qa-scanlines #qa-scanlines{opacity:.42}
@@ -9,10 +11,11 @@ body.qa-scanlines #qa-scanlines{opacity:.42}
 body.qa-mouseGlow #qa-glow{opacity:.12}
 #app{position:relative;z-index:1}
 body.qa-glass #g,body.qa-glass #c,body.qa-glass #d{background:color-mix(in srgb,var(--fond) calc(100% - var(--qa-glass-opacity,12%)),transparent);backdrop-filter:blur(var(--qa-blur,16px)) saturate(145%);-webkit-backdrop-filter:blur(var(--qa-blur,16px)) saturate(145%)}
-body.qa-glass .barre,body.qa-glass #dock,body.qa-glass .fen,body.qa-glass #regl,body.qa-glass #pal{backdrop-filter:blur(var(--qa-blur,16px)) saturate(150%);-webkit-backdrop-filter:blur(var(--qa-blur,16px)) saturate(150%);background:color-mix(in srgb,var(--haut) 82%,transparent)}
-body.qa-glass #comp,body.qa-glass .bulle,body.qa-glass .cb,body.qa-glass .dem{box-shadow:inset 0 1px 0 #ffffff12,0 10px 38px #00000018}
+body.qa-glass .barre,body.qa-glass .fen,body.qa-glass #regl,body.qa-glass #pal,body.qa-glass .menu{backdrop-filter:blur(var(--qa-blur,16px)) saturate(150%);-webkit-backdrop-filter:blur(var(--qa-blur,16px)) saturate(150%);background:color-mix(in srgb,var(--haut) 82%,transparent)}
+body.qa-glass #comp,body.qa-glass .bulle{background:color-mix(in srgb,var(--haut) 62%,transparent);backdrop-filter:blur(var(--qa-blur,16px)) saturate(160%);-webkit-backdrop-filter:blur(var(--qa-blur,16px)) saturate(160%);border-color:#ffffff24}
+body.qa-glass #comp,body.qa-glass .bulle,body.qa-glass .cb,body.qa-glass .dem{box-shadow:inset 0 1px 0 #ffffff1c,0 10px 38px #00000030}
+body.qa-glass #g,body.qa-glass #d{box-shadow:inset -1px 0 0 #ffffff14}
 body.qa-reflections #app:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:8;background:linear-gradient(118deg,transparent 0 32%,#ffffff08 43%,transparent 54% 100%);opacity:.55;mix-blend-mode:screen}
-body.qa-ambient #app{filter:drop-shadow(0 0 42px color-mix(in srgb,var(--bleu) 8%,transparent))}
 body.qa-gradient #g{background-image:linear-gradient(115deg,color-mix(in srgb,var(--bleu) 15%,transparent),transparent 38%,color-mix(in srgb,var(--bleu2) 12%,transparent));background-size:220% 220%;animation:qa-gradient 18s ease-in-out infinite alternate}
 @keyframes qa-gradient{from{background-position:0% 50%}to{background-position:100% 50%}}
 body.qa-transitions #app button,body.qa-transitions #app .it,body.qa-transitions #app .cb{transition:background-color .16s ease,color .16s ease,border-color .16s ease,transform .16s ease}

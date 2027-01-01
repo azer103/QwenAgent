@@ -178,3 +178,9 @@ test('Linux install: odd path characters, idempotent, clean uninstall', { skip: 
   sh(path.join(app, 'uninstall.sh')); sh(path.join(app, 'uninstall.sh'));
   assert.ok(!fs.existsSync(desktop) && !fs.existsSync(tui) && fs.existsSync(path.join(app, 'server.js')));
 });
+
+test('GUI: nothing puts a filter on #app, which would stop every panel blurring the background', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'appearance.css'), 'utf8');
+  assert.doesNotMatch(css, /#app\s*\{[^}]*(?<![-\w])filter\s*:/);
+  assert.match(css, /body\.qa-glass #qa-effects\{background:/);
+});
