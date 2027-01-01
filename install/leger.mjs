@@ -31,7 +31,7 @@ function moteur(quel) {
 // The graphics card, not the small chip inside the processor: with both, the model would be cut in two.
 function carte(exe) {
   const r = spawnSync(exe, ['--list-devices'], { encoding: 'utf8', cwd: path.dirname(exe), windowsHide: true, timeout: 60000, env: { ...process.env, LD_LIBRARY_PATH: path.dirname(exe) } }); if (r.status) return null;
-  const l = [...r.stdout.matchAll(/^\s+(\w+\d+): (.+) \((\d+) MiB/gm)].map(m => ({ id: m[1], nom: m[2], mo: +m[3] })), vraies = l.filter(x => !/Iris|UHD|HD Graphics|Radeon(\(TM\))? Graphics|llvmpipe/i.test(x.nom)); return (vraies.length ? vraies : l.filter(x => !/llvmpipe/i.test(x.nom))).sort((a, b) => b.mo - a.mo)[0] || '';
+  const l = [...r.stdout.matchAll(/^\s+(\w+\d+): (.+) \((\d+) MiB/gm)].map(m => ({ id: m[1], nom: m[2], mo: +m[3] })), vraies = l.filter(x => !/Iris|UHD|HD Graphics|Radeon(\(TM\))? Graphics|llvmpipe|Paravirtual/i.test(x.nom)); return (vraies.length ? vraies : l.filter(x => !/llvmpipe|Paravirtual/i.test(x.nom))).sort((a, b) => b.mo - a.mo)[0] || '';
 }
 
 const dit = t => console.log('  ' + t), i = process.argv.indexOf('--model'), c = choisit(detecte(), i > 0 ? process.argv[i + 1] : '');
