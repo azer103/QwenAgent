@@ -18,7 +18,9 @@ export function detecte() {
     const s = run('powershell.exe', ['-NoProfile', '-Command', "ConvertTo-Json -Compress @(Get-ItemProperty 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Class\\{4d36e968-e325-11ce-bfc1-08002be10318}\\0*' -ErrorAction SilentlyContinue|%{@{n=$_.DriverDesc;m=[string]$_.'HardwareInformation.qwMemorySize'}})"]);
     let l = []; try { l = [JSON.parse(s)].flat(); } catch {} for (const { n, m } of l) { const marque = /radeon|\bamd\b/i.test(n) ? 'amd' : /intel/i.test(n) ? 'intel' : ''; if (marque) h.gpus.push({ nom: n, marque, vram: +((+m || 0) / 2 ** 30).toFixed(1) }); }
   } else for (const c of fs.existsSync('/sys/class/drm') ? fs.readdirSync('/sys/class/drm').filter(x => /^card\d+$/.test(x)) : []) {
-    const d = `/sys/class/drm/${c}/device/`, lit = f => { try { return fs.readFileSync(d + f, 'utf8').trim(); } catch { return ''; } }, marque = { '0x1002': 'amd', '0x8086': 'intel' }[lit('vendor')]; if (!marque) continue;
+    const d = `/sys/class/drm/${c}/device/`, lit = f => { try { return fs.readFileSync(d + f, 'utf8').trim(); } catch { return ''; } }, vendeur = lit('vendor'), marque = { '0x1002': 'amd', '0x8086': 'intel' }[vendeur];
+    if (vendeur === '0x10de' && !h.gpus.some(g => g.marque === 'nvidia')) h.sansPilote = 'nvidia';
+    if (!marque) continue;
     let pci = ''; try { pci = path.basename(fs.realpathSync(d)); } catch {} h.gpus.push({ nom: run('lspci', ['-s', pci]).replace(/^.*?: /, '') || marque.toUpperCase(), marque, vram: +((+lit('mem_info_vram_total') || 0) / 2 ** 30).toFixed(1) });
   }
   h.gpus.sort((a, b) => b.vram - a.vram); return h;
@@ -39,11 +41,11 @@ export function choisit(h, force) {
   const version = modele !== 'qwen4' ? '' : mac || g.vram >= 15 ? 'GSQ-RCO-IQ3_XXS-abliterated' : 'GSQ-RCO-IQ2_S-abliterated';
   const moteur = modele === 'qwen4' ? 'strata' : g.marque === 'nvidia' && g.cap >= 5 ? 'cuda' : mac ? 'metal' : g.marque ? 'vulkan' : 'cpu', backend = modele === 'qwen4' ? { amd: 'amd', intel: 'intel' }[g.marque] || '' : '';
   const ctx = modele === 'qwen4' || memoire >= 7.5 ? 65536 : 32768;
-  return { modele, ...MODELES[modele], moteur, backend, reglage, version, ctx, gpu: g.nom, marque: g.marque, vram: g.vram, ram: h.ram, teste: reglage === 'rapide' && h.os === 'win32' };
+  return { modele, ...MODELES[modele], moteur, backend, reglage, version, ctx, gpu: g.nom, marque: g.marque, vram: g.vram, ram: h.ram, sansPilote: h.sansPilote || '', teste: reglage === 'rapide' && h.os === 'win32' };
 }
 
 // What an interrupted install already left on the disk, in GB: it does not have to be free any more.
-function deja(c) {
+export function deja(c) {
   let n = 0; const L = path.join(os.homedir(), '.lmstudio'), compte = d => { try { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) compte(p); else n += fs.statSync(p).size; } } catch {} };
   const sous = d => { try { return fs.readdirSync(path.join(L, d)).map(x => path.join(L, d, x)); } catch { return []; } }; if (c.depot) compte(path.join(L, 'models', c.depot)); else [...sous('models'), ...sous('models/SC117'), ...sous('packs')].filter(p => /qwen4-35b/i.test(p)).forEach(compte); return Math.round(n / 2 ** 30);
 }
