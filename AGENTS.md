@@ -35,7 +35,11 @@ Do not close the user's programs to free graphics memory, and do not turn on pho
 
 | File | Role |
 |---|---|
-| `server.js` | everything on the server: engine start, agent loop, tools, MCP, phone access |
+| `server.js` | everything on the server: engine start, agent loop, tools, MCP, phone access, the read-only `/api/metrics` route |
+| `metrics.js` | optional CPU/RAM/GPU telemetry (NVIDIA CLI or Linux DRM sysfs); never required for the agent to run |
+| `appearance.js`, `appearance.css` | independent Liquid Glass theme/effects layer, saved under `settings.appearance`; it is a progressive enhancement over the original UI |
+| `tui.js` | Node terminal client using the same `/api/session`, `/api/chat`, `/api/stream` and `/api/permission` routes; no agent implementation lives here |
+| `uninstall.sh` | Linux launcher removal; application deletion is opt-in and backs up `data/` first |
 | `index.html`, `qwen.css`, `qwen.js`, `panneaux.js` | the interface: the page, its look, the conversation with its settings, then the panels (browser, terminal, files, changes, tasks). The same page serves the PC window, a plain browser and the iPhone |
 | `commun.js` | shared helpers: WebSocket, PowerShell, which commands only read (`LECTURE`), which buttons always ask (`GRAVE`) |
 | `terminal.js`, `native/Terminal.cs` | the terminal: `Terminal.exe` runs a shell in ConPTY; `terminal.js` turns its output into a screen, in the page and in Node, so that the agent and a page that arrives late see it too |
@@ -50,12 +54,14 @@ Do not close the user's programs to free graphics memory, and do not turn on pho
 | `install/vitesse.mjs` | measures the speed of the running model, for the table in the README |
 | `skills/<name>/SKILL.md` | instructions the agent loads when a task matches |
 
-- No npm packages. Comments and interface text are in French.
+- No npm packages. Existing comments and interface text are in French; the new Appearance Lab controls and TUI help are English for this initial Linux edition.
 - `.gitignore` ignores everything not listed in it. Add a line there for each new top-level file.
-- Checks: `node --check server.js`, `node install/test.mjs`, `node install/test-atelier.mjs` and `node install/test-maj.mjs`. GitHub runs them on Windows, macOS and Linux, and installs the small model there.
+- Checks: `node --check server.js`, `node --check tui.js`, `node --check appearance.js`, `node --check metrics.js`, `node install/test.mjs`, `node install/test-maj.mjs` and `node install/test-linux-ui.mjs`. GitHub runs them on Windows, macOS and Linux, and installs the small model there.
 - The downloads of the release page (`native/Setup.cs`, `install/installeur.sh`) only fetch and start the installer, so they always install what is on `main`. `.github/workflows/release.yml` builds them, runs them and adds them to the latest release.
 - Publish a version: change `version`, `fr` and `en` in `version.json` in the same push. Without a higher number, nobody is told.
 - New or changed French text on screen: add it to `en.json` (`textes`: the whole sentence between quotes, tags or `${}`; `brut`: a piece of code, when one word alone is ambiguous). No straight quote or backtick in the English text. `test-maj.mjs` fails when a sentence of `en.json` is no longer in the code, but not when one is missing.
+- Appearance settings: `appearance.js` stores theme/effect choices in `settings.appearance` via the existing `/api/settings` merge endpoint. Do not write to localStorage or create a second settings file. CSS effects must degrade to solid, readable panels and obey `prefers-reduced-motion`.
+- TUI: `node tui.js` starts/uses the local server and consumes the exact same session/event APIs; do not copy the agent loop into it. Keyboard input must be tested in a real PTY.
 - Interface: below 760 px the panels become full pages with a bar at the bottom. Look at both sizes after a change, and type in it with a real keyboard: a comment in the middle of a line once turned every letter into a shortcut, and no script saw it.
 - First word: `litAvant` (`/api/avance`, sent by the page at the first letters typed) starts the model and makes it read everything before the user's sentence. An answer then starts 0.2 s after sending, instead of 3 to 8 s, or 25 s with the model asleep. It must build the same prompt and tools as `runAgent`.
 - The iPhone app calls `refresh()` in the page when it comes back to the front: keep that name.

@@ -2,7 +2,7 @@
 // Saved anywhere else, it finds the app through its desktop shortcut, or takes its folder: node maj.mjs <folder>
 // Conversations, settings (data/), your own skills and the model are never touched. Replaced files are kept in data/avant-maj.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync, spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { createInterface } from 'node:readline/promises';
-const WIN = process.platform === 'win32', ARCHIVE = process.env.QA_ARCHIVE || 'https://github.com/azer103/QwenAgent/archive/refs/heads/main.tar.gz';
+const WIN = process.platform === 'win32', ARCHIVE = process.env.QA_ARCHIVE || 'https://github.com/dxw1d/QwenAgent/archive/refs/heads/feat/linux-liquid-glass-tui.tar.gz';
 const args = process.argv.slice(2), iPort = args.indexOf('--port'), auBouton = iPort >= 0, donne = args.find((a, i) => !a.startsWith('--') && i !== iPort + (auBouton ? 1 : NaN));
 const fr = process.env.QA_LANGUE === 'fr', dit = (f, e) => console.log('  ' + (fr ? f : e)), dors = ms => new Promise(r => setTimeout(r, ms));
 const run = (prog, a, o = {}) => execFileSync(prog, a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, ...o }).trim();

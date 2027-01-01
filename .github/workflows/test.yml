@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 24 }
-      - run: node --check server.js && node install/test.mjs && node install/test-maj.mjs
+      - run: node --check server.js && node --check tui.js && node --check appearance.js && node --check metrics.js && node install/test.mjs && node install/test-maj.mjs && node install/test-linux-ui.mjs
       - name: check and app (Windows)
         if: runner.os == 'Windows'
         shell: powershell

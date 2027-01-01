@@ -9,7 +9,7 @@ main() { # one function, called on the last line: a download that stops half-way
 APP=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 # Pasted as one line (curl ... | sh): there is no folder yet, so the app is downloaded into ~/QwenAgent first.
 if [ ! -f "$APP/server.js" ] || [ ! -f "$APP/install/materiel.mjs" ]; then
-  APP="$HOME/QwenAgent"; if [ ! -f "$APP/server.js" ]; then echo "Downloading QwenAgent into $APP"; mkdir -p "$APP"; curl -fsSL https://github.com/azer103/QwenAgent/archive/refs/heads/main.tar.gz | tar -xz -C "$APP" --strip-components=1; fi
+  APP="$HOME/QwenAgent"; if [ ! -f "$APP/server.js" ]; then echo "Downloading QwenAgent into $APP"; mkdir -p "$APP"; curl -fsSL https://github.com/dxw1d/QwenAgent/archive/refs/heads/feat/linux-liquid-glass-tui.tar.gz | tar -xz -C "$APP" --strip-components=1; fi
 fi
  FEED=https://github.com/Niko1221/Strata/releases/download/v0.2.41
 LMS="$HOME/.lmstudio"; OS=$(uname -s); check=; apponly=; yes=${QA_YES:-}; model=${QA_MODEL:-} # for the pasted line, which takes no options
@@ -54,8 +54,16 @@ else
   D="${XDG_DATA_HOME:-$HOME/.local/share}/applications"; mkdir -p "$D"
   printf '[Desktop Entry]\nType=Application\nName=QwenAgent\nExec="%s" "%s/server.js"\nPath=%s\nIcon=%s/icon.png\nCategories=Development;\n' "$(command -v node)" "$APP" "$APP" "$APP" > "$D/qwenagent.desktop"
   ok 'QwenAgent is in the applications menu'
+  B="${XDG_BIN_HOME:-$HOME/.local/bin}"; mkdir -p "$B"
+  printf '#!/bin/sh\nexec "%s" "%s/tui.js" "$@"\n' "$(command -v node)" "$APP" > "$B/qwenagent-tui"; chmod 755 "$B/qwenagent-tui"
+  ok "Terminal client: $B/qwenagent-tui"
 fi
-fini() { printf '\nDone. Open QwenAgent, or run:  node "%s/server.js"\nIn a browser: http://127.0.0.1:7777\n' "$APP"; exit 0; }
+fini() {
+  printf '\nDone. Open QwenAgent, or run:  node "%s/server.js"\n' "$APP"
+  if [ "$OS" != Darwin ]; then printf 'Terminal UI: %s/qwenagent-tui (or node "%s/tui.js")\n' "${XDG_BIN_HOME:-$HOME/.local/bin}" "$APP"; else printf 'Terminal UI: node "%s/tui.js"\n' "$APP"; fi
+  printf 'In a browser: http://127.0.0.1:7777\n'
+  exit 0
+}
 if [ -n "$apponly" ]; then echo '  Then: Settings > Model, for the address of your model server.'; fini; fi
 
 if [ -z "$yes" ]; then printf '  About %s GB will be downloaded. Continue? (y/n) ' "$(val go)"; read -r r < /dev/tty; case "$r" in [yYoO]*) ;; *) die 'Cancelled. Nothing was downloaded.' ;; esac; fi

@@ -3,7 +3,7 @@
 const Langue = globalThis.qaLangue ||= require('./langue.js');
 if (Langue.LANGUE === 'en' && !globalThis.qaTraduit) { globalThis.qaTraduit = true; Langue.installe(); delete require.cache[__filename]; require(__filename); return; } // ce fichier se recharge, traduit
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
-const { spawn, execFile, execFileSync } = require('child_process'), J = require('./commun.js'), Atelier = require('./atelier.js'), Navigateur = require('./navigateur.js');
+const { spawn, execFile, execFileSync } = require('child_process'), J = require('./commun.js'), Atelier = require('./atelier.js'), Navigateur = require('./navigateur.js'), Metrics = require('./metrics.js');
 
 const APP = __dirname, DATA = path.join(APP, 'data'), SESS = path.join(DATA, 'sessions'), SKILLS = path.join(APP, 'skills');
 for (const d of [DATA, SESS, SKILLS]) fs.mkdirSync(d, { recursive: true });
@@ -782,9 +782,10 @@ async function handle(req, res) {
   }
   lastPing = Date.now();
   try {
-    const page = req.method === 'GET' && { '/': 'index.html', '/photos': 'photos.html', '/icon.png': 'icon.png', '/qwen.css': 'qwen.css', '/qwen.js': 'qwen.js', '/panneaux.js': 'panneaux.js', '/terminal.js': 'terminal.js' }[url.pathname];
+    const page = req.method === 'GET' && { '/': 'index.html', '/photos': 'photos.html', '/icon.png': 'icon.png', '/qwen.css': 'qwen.css', '/qwen.js': 'qwen.js', '/panneaux.js': 'panneaux.js', '/terminal.js': 'terminal.js', '/appearance.css': 'appearance.css', '/appearance.js': 'appearance.js' }[url.pathname];
     if (page) { res.writeHead(200, { 'content-type': MIME[page.split('.')[1]], 'cache-control': 'no-cache' }); return res.end(/\.(js|html)$/.test(page) ? Langue.traduit(fs.readFileSync(path.join(APP, page), 'utf8')) : fs.readFileSync(path.join(APP, page))); }
     if (url.pathname === '/api/ping') return json(res, { llama: llamaState, error: llamaErr, running: [...runs.keys()], attend: quiAttend(), fonds: atelier.enCours(), seq: runSeq, boot: BOOT, model: settings.model });
+    if (url.pathname === '/api/metrics') return json(res, await Metrics.read());
     if (url.pathname === '/api/stream') {
       const run = runs.get(url.searchParams.get('id')); if (!run) return json(res, { error: 'idle' }, 409);
       res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache' });
@@ -934,7 +935,7 @@ setInterval(() => {
 
 // ---------------------------------------------------------------- mises à jour
 // Au démarrage puis toutes les 6 h, l'appli lit version.json sur GitHub. Rien d'autre ne part, et rien ne s'installe sans un clic. Réglages > Application l'arrête.
-const VERSION = readJSON(path.join(APP, 'version.json'), { version: '0' }), DEPOT = process.env.QA_DEPOT || 'https://raw.githubusercontent.com/azer103/QwenAgent/main'; let majDispo = null;
+const VERSION = readJSON(path.join(APP, 'version.json'), { version: '0' }), DEPOT = process.env.QA_DEPOT || 'https://raw.githubusercontent.com/dxw1d/QwenAgent/feat/linux-liquid-glass-tui'; let majDispo = null;
 const plusRecente = (a, b) => { const [x, y] = [a, b].map(v => String(v).split('.').map(Number)); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 async function chercheMaj() {
   if (!settings.maj) { majDispo = null; return; }
