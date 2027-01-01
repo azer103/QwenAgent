@@ -7,6 +7,7 @@ const { spawn, execFile, execFileSync } = require('child_process'), J = require(
 
 const APP = __dirname, DATA = path.join(APP, 'data'), SESS = path.join(DATA, 'sessions'), SKILLS = path.join(APP, 'skills');
 for (const d of [DATA, SESS, SKILLS]) fs.mkdirSync(d, { recursive: true });
+if (process.platform !== 'win32') try { fs.chmodSync(DATA, 0o700); } catch {} // conversations, clés : pour ce compte seulement
 const SETTINGS_FILE = path.join(DATA, 'settings.json'), MCP_FILE = path.join(DATA, 'mcp.json'), LOG = path.join(DATA, 'app.log');
 const HOME = os.homedir(), LMS = path.join(HOME, '.lmstudio'), WIN = process.platform === 'win32', MAC = process.platform === 'darwin';
 const MODEL_DIR = path.join(LMS, 'models/qwen4-35b-a3b/prepared/GSQ-RCO-IQ2_S-abliterated');
@@ -59,8 +60,9 @@ function listModels() {
   const double = f => /-00001-of-/i.test(f) && files.includes(path.join(path.dirname(f), 'strata.json'));
   return files.filter(f => /\.gguf$/i.test(f) && !/mmproj|imatrix|-000(?!01)\d\d-of-/i.test(f) && !double(f) && modeles.entier(path.join(root, f))).map(f => {
     const p = path.join(root, f), l = LABELS.find(([re]) => re.test(f));
-    return { path: p, name: modeles.nomDe(p) || l?.[1] || path.basename(f, '.gguf'), hint: !modeles.nomDe(p) && l?.[2] || '', size: modeles.poids(p) };
-  }).concat(modeles.ajoutes().map(m => ({ path: m.path, name: m.name, hint: '', size: modeles.poids(m.path) }))).sort((a, b) => b.size - a.size);
+    let size; try { size = modeles.poids(p); } catch { return null; } // lien cassé ou fichier illisible
+    return { path: p, name: modeles.nomDe(p) || l?.[1] || path.basename(f, '.gguf'), hint: !modeles.nomDe(p) && l?.[2] || '', size };
+  }).filter(Boolean).concat(modeles.ajoutes().map(m => ({ path: m.path, name: m.name, hint: '', size: modeles.poids(m.path) }))).sort((a, b) => b.size - a.size);
 }
 // want : le modèle voulu. La carte graphique n'en tient qu'un : on change, sauf si une autre tâche se sert de celui qui est chargé.
 async function ensureLlama(want = settings.model, run) {
@@ -73,6 +75,7 @@ async function ensureLlama(want = settings.model, run) {
   if (llamaState !== 'starting') {
     if (!fs.existsSync(want)) { llamaState = 'error'; llamaErr = 'Modèle introuvable : ' + want; throw new Error(llamaErr); }
     llamaState = 'starting'; llamaErr = ''; llamaTail = ''; llamaModel = want; const neuf = ajoute(want);
+    try {
     const port = new URL(settings.apiUrl).port || '8080', big = fs.statSync(want).size > 8e9;
     const args = neuf ? [...modeles.args(want, settings, secours.has(want)), '--port', port, '--host', '127.0.0.1', '--alias', settings.modelName] : ['-m', want, '--fit', 'on', '--fit-target', '500', '-c', String(settings.ctx), '-np', '1',
       '-fa', 'on', '-ctk', settings.kvType, '-ctv', settings.kvType, '--jinja', '-t', String(settings.threads),
@@ -89,6 +92,8 @@ async function ensureLlama(want = settings.model, run) {
     // Strata installé dans un dossier à part a son propre dossier local/ ; sinon il range tout dans %LOCALAPPDATA%.
     const strataLocal = strata && path.join(strata.cwd, '../../local');
     if (strata) {
+      if (!Array.isArray(strata.args) || typeof strata.cwd !== 'string') throw new Error('Configuration de Strata invalide');
+      const i = strata.args.indexOf('--max-context'); if (i < 0) strata.args.push('--max-context', ''); // sans ce test, i + 1 = 0 écrasait le premier argument
       strata.args[strata.args.indexOf('--max-context') + 1] = String(settings.ctx);
       writeJSON(path.join(DATA, 'strata.json'), strata);
     }
@@ -109,7 +114,8 @@ async function ensureLlama(want = settings.model, run) {
       if (llamaState === 'starting') { llamaState = 'error'; if (/unknown model architecture/.test(llamaTail)) { llamaErr = 'Ce modèle est trop récent pour le moteur de QwenAgent. Choisis-en un autre.'; return log('llama', why, llamaTail.slice(-600)); } llamaErr = why + ' ' + llamaTail.slice(-600); } else llamaState = 'down';
       log('llama', why, llamaTail.slice(-600));
     };
-    p.on('error', e => gone(e.message)); p.on('exit', code => gone(`Le modèle s'est arrêté (code ${code}).`));
+    p.on('error', e => gone(e.message)); p.on('exit', (code, sig) => gone(`Le modèle s'est arrêté (code ${code ?? sig}).`));
+    } catch (e) { llamaState = 'error'; llamaErr = e.message; log('llama', e.stack); throw e; }
   }
   for (let t = 0; t < 600; t++) {
     if (llamaState === 'relance') return ensureLlama(want, run);
@@ -124,7 +130,10 @@ const tueGroupe = p => { try { process.kill(-p.pid, 'SIGTERM'); } catch { p.kill
 async function stopLlama() {
   if (!settings.manageServer) return;
   const p = llama; llama = null; llamaState = 'down'; // taskkill /T : Strata fait tourner son moteur dans un processus enfant
-  if (p) { if (p.exitCode === null) await new Promise(r => { p.once('exit', r); WIN ? execFile('taskkill', ['/PID', String(p.pid), '/T', '/F'], e => e && p.kill()) : tueGroupe(p); }); }
+  if (p) { if (p.exitCode === null && p.signalCode === null && p.pid) await new Promise(r => {
+    const force = WIN ? null : setTimeout(() => { try { process.kill(-p.pid, 'SIGKILL'); } catch { p.kill('SIGKILL'); } }, 8000);
+    p.once('exit', () => { clearTimeout(force); r(); }); WIN ? execFile('taskkill', ['/PID', String(p.pid), '/T', '/F'], e => e && p.kill()) : tueGroupe(p);
+  }); }
   // Un serveur lancé ailleurs (ex. « Lancer Qwen local.bat ») bloquerait le port : on l'arrête aussi.
   else if (WIN && await llamaUp()) await new Promise(r => execFile('taskkill', ['/IM', 'llama-server.exe', '/F'], () => r()));
 }
@@ -245,11 +254,12 @@ function runShell(command, cwd, timeoutS, signal) {
     const p = WIN ? spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '[Console]::OutputEncoding=[Text.Encoding]::UTF8;' + command], { cwd, windowsHide: true })
       : spawn('bash', ['-lc', command], { cwd, detached: true });
     let out = '', done = false;
-    const finish = extra => { if (done) return; done = true; clearTimeout(timer); resolve((out + extra).trim() || '(aucune sortie)'); };
+    const finish = extra => { if (done) return; done = true; clearTimeout(timer); signal?.removeEventListener('abort', stop); resolve((out + extra).trim() || '(aucune sortie)'); };
     const kill = msg => { if (WIN) execFile('taskkill', ['/PID', String(p.pid), '/T', '/F'], () => {}); else try { process.kill(-p.pid, 'SIGKILL'); } catch {} finish(msg); };
     const timer = setTimeout(() => kill(`\n[arrêté après ${timeoutS} s]`), timeoutS * 1000);
-    signal?.addEventListener('abort', () => kill('\n[interrompu]'));
-    p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { out += d; });
+    const stop = () => kill('\n[interrompu]'); signal?.aborted ? stop() : signal?.addEventListener('abort', stop);
+    const lit = d => { out += d; if (out.length > 2e6) out = out.slice(0, 5e5) + '\n…\n' + out.slice(-5e5); }; // « yes » ne doit pas remplir la mémoire
+    p.stdout.on('data', lit); p.stderr.on('data', lit);
     p.on('close', code => finish(code ? `\n[code de sortie ${code}]` : ''));
     p.on('error', e => finish('\n[erreur] ' + e.message));
   });
@@ -385,9 +395,9 @@ function clip(s) {
 }
 
 // ---------------------------------------------------------------- sessions
-const sessFile = id => path.join(SESS, id.replace(/[^\w-]/g, '') + '.json');
+const sessFile = id => path.join(SESS, String(id ?? '').replace(/[^\w-]/g, '') + '.json');
 const loadSess = id => readJSON(sessFile(id), null);
-const saveSess = s => { if (s.sub) return; s.updated = Date.now(); writeJSON(sessFile(s.id), s); };
+const saveSess = s => { if (s.sub || s.supprimee) return; s.updated = Date.now(); writeJSON(sessFile(s.id), s); };
 const nu = ({ t, vu, pieces, diff, note, ...m }) => m; // sans ce qui ne sert qu'à l'affichage
 const sessCache = new Map(); // fichier -> {t, meta}
 function listSess() {
@@ -818,7 +828,7 @@ async function handle(req, res) {
       case '/api/session/new': {
         return json(res, newSess(b.mode === 'chat' ? 'chat' : 'code', b.cwd || settings.cwd));
       }
-      case '/api/session/delete': runs.get(b.id)?.ctrl.abort(); fs.rmSync(sessFile(b.id), { force: true }); if (b.id) atelier.oublie(b.id); return json(res, { ok: true });
+      case '/api/session/delete': { const r = runs.get(b.id); if (r) { r.sess.supprimee = true; r.ctrl.abort(); } } fs.rmSync(sessFile(b.id), { force: true }); if (b.id) atelier.oublie(b.id); return json(res, { ok: true });
       case '/api/session/regle': { const s = loadSess(b.id); if (!s) return json(res, { error: 'session inconnue' }, 404); const r = runs.get(b.id), x = r?.sess || s, t = x.updated; for (const k of ['epingle', 'archive']) if (k in b) { if (b[k]) x[k] = true; else delete x[k]; } if (['ask', 'edits', 'plan', 'auto'].includes(b.perm)) x.perm = b.perm; saveSess(x); if (!('perm' in b)) { x.updated = t; writeJSON(sessFile(x.id), x); } return json(res, { ok: true }); }
       case '/api/session/double': { const s = loadSess(b.id); if (!s) return json(res, { error: 'session inconnue' }, 404); const i = b.t ? s.messages.findIndex(m => m.t === b.t) : s.messages.length, c = newSess(s.mode, s.cwd, { title: s.title.slice(0, 52) + ' (copie)', messages: s.messages.slice(0, i < 0 ? s.messages.length : i), ctxUsed: s.ctxUsed, ...(s.tiers && { tiers: true }), ...(s.perm && { perm: s.perm }) }); return json(res, { id: c.id }); }
       case '/api/session/cherche': { // dans le texte des conversations
@@ -963,7 +973,7 @@ function lanceMaj() {
 function edgePath() {
   return (WIN ? ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe']
     : MAC ? ['Google Chrome', 'Microsoft Edge', 'Chromium', 'Brave Browser'].map(n => `/Applications/${n}.app/Contents/MacOS/${n}`)
-    : ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'brave-browser'].map(n => '/usr/bin/' + n)).find(f => fs.existsSync(f));
+    : [...new Set([...String(process.env.PATH || '').split(':').filter(Boolean), '/usr/bin', '/snap/bin'])].flatMap(d => ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'brave-browser'].map(n => path.join(d, n)))).find(f => fs.existsSync(f));
 }
 const lance = (prog, args) => { const p = spawn(prog, args, { detached: true, stdio: 'ignore' }); p.on('error', e => log('ouvre', e.message)); p.unref(); };
 const montreFichier = p => WIN ? lance('explorer.exe', ['/select,', p]) : MAC ? lance('open', ['-R', p]) : lance('xdg-open', [path.dirname(p)]);
@@ -975,12 +985,19 @@ function openWindow() {
     '--disable-background-networking', '--disable-default-apps', '--disable-component-update', '--disable-breakpad', '--disable-gpu',
     '--renderer-process-limit=1', '--disable-site-isolation-trials', '--js-flags=--max-old-space-size=96',
     '--disable-features=SpareRendererForSitePerProcess,Translate,OptimizationHints,MediaRouter,msEdgeSidebarV2,msShoppingExp,EdgeCollections,AutofillServerCommunication',
-    '--window-size=1280,860'], { detached: true, stdio: 'ignore' }).unref();
+    '--window-size=1280,860'], { detached: true, stdio: 'ignore' }).on('error', e => log('ouvre', e.message)).unref();
   else if (WIN) lance('cmd.exe', ['/c', 'start', '', url]); else lance(MAC ? 'open' : 'xdg-open', [url]);
 }
 
 if (!WIN) for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, shutdown); // Ctrl+C rend la mémoire du modèle
-server.on('error', e => { if (e.code === 'EADDRINUSE') { openWindow(); process.exit(0); } log('listen', e.stack); process.exit(1); });
+server.on('error', async e => {
+  if (e.code === 'EADDRINUSE') {
+    const moi = await fetch(`http://127.0.0.1:${settings.port}/api/ping`, { signal: AbortSignal.timeout(3000) }).then(r => r.json()).then(j => 'llama' in j, () => false);
+    if (moi) { openWindow(); process.exit(0); }
+    console.error(`QwenAgent: port ${settings.port} is used by another program. Change "port" in data/settings.json.`);
+  }
+  log('listen', e.stack); process.exit(1);
+});
 // Les terminaux et le navigateur : de sa page seulement, un autre site ouvert dans un navigateur aurait le droit d'essayer.
 const TUYAUX = { '/api/term': atelier.branche, '/api/nav/vue': nav.branche, '/api/nav/hote': nav.brancheHote };
 server.on('upgrade', (req, s) => { s.on('error', () => {}); const f = TUYAUX[new URL(req.url, 'http://x').pathname]; if (f && [`127.0.0.1:${settings.port}`, `localhost:${settings.port}`].includes(req.headers.host) && req.headers.origin === 'http://' + req.headers.host) f(req, s); else s.destroy(); });
