@@ -199,5 +199,5 @@ function formePrevue() {
 VUES.taches = { montre: dessineTaches };
 
 function demarre() { // sur le PC, le panneau de la dernière fois ; la première fois, le navigateur
-  if (!tel()) { navRelie(); const v = range.lit('volet', innerWidth >= 1200 ? 'nav' : null); if (v) page(v); else page(null); } else page(null); navPlace();
+  if (!tel()) { navRelie(); const v = range.lit('volet', null); page(v === 'nav' ? null : v); } /* le navigateur attend qu'on l'ouvre, ou que le modèle s'en serve */ else page(null); navPlace();
 }
