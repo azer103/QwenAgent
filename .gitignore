@@ -43,3 +43,9 @@
 /QwenAgent.exe
 /Terminal.exe
 __pycache__/
+
+!/metrics.js
+!/appearance.css
+!/appearance.js
+!/tui.js
+!/uninstall.sh

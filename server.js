@@ -3,7 +3,7 @@
 const Langue = globalThis.qaLangue ||= require('./langue.js');
 if (Langue.LANGUE === 'en' && !globalThis.qaTraduit) { globalThis.qaTraduit = true; Langue.installe(); delete require.cache[__filename]; require(__filename); return; } // ce fichier se recharge, traduit
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
-const { spawn, execFile, execFileSync } = require('child_process'), J = require('./commun.js'), Atelier = require('./atelier.js'), Navigateur = require('./navigateur.js');
+const { spawn, execFile, execFileSync } = require('child_process'), J = require('./commun.js'), Atelier = require('./atelier.js'), Navigateur = require('./navigateur.js'), Metrics = require('./metrics.js');
 
 const APP = __dirname, DATA = path.join(APP, 'data'), SESS = path.join(DATA, 'sessions'), SKILLS = path.join(APP, 'skills');
 for (const d of [DATA, SESS, SKILLS]) fs.mkdirSync(d, { recursive: true });
@@ -782,9 +782,10 @@ async function handle(req, res) {
   }
   lastPing = Date.now();
   try {
-    const page = req.method === 'GET' && { '/': 'index.html', '/photos': 'photos.html', '/icon.png': 'icon.png', '/qwen.css': 'qwen.css', '/qwen.js': 'qwen.js', '/panneaux.js': 'panneaux.js', '/terminal.js': 'terminal.js' }[url.pathname];
+    const page = req.method === 'GET' && { '/': 'index.html', '/photos': 'photos.html', '/icon.png': 'icon.png', '/qwen.css': 'qwen.css', '/qwen.js': 'qwen.js', '/panneaux.js': 'panneaux.js', '/terminal.js': 'terminal.js', '/appearance.css': 'appearance.css', '/appearance.js': 'appearance.js' }[url.pathname];
     if (page) { res.writeHead(200, { 'content-type': MIME[page.split('.')[1]], 'cache-control': 'no-cache' }); return res.end(/\.(js|html)$/.test(page) ? Langue.traduit(fs.readFileSync(path.join(APP, page), 'utf8')) : fs.readFileSync(path.join(APP, page))); }
     if (url.pathname === '/api/ping') return json(res, { llama: llamaState, error: llamaErr, running: [...runs.keys()], attend: quiAttend(), fonds: atelier.enCours(), seq: runSeq, boot: BOOT, model: settings.model });
+    if (url.pathname === '/api/metrics') return json(res, await Metrics.read());
     if (url.pathname === '/api/stream') {
       const run = runs.get(url.searchParams.get('id')); if (!run) return json(res, { error: 'idle' }, 409);
       res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache' });

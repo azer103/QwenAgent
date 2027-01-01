@@ -30,6 +30,29 @@ QwenAgent reads and edits your files, runs commands, tests the web pages it writ
 - **Follows you:** the same interface on your phone, browser and terminal included, on the same Wi-Fi.
 - **Stays light:** one Node.js server with no npm packages, and a small native window. The model unloads after 10 idle minutes.
 
+## Linux Liquid Glass edition
+
+The Linux-first edition keeps the original QwenAgent agent, model profiles, tools and session store. The desktop appearance layer and terminal client are separate front ends to the same `server.js` backend. No npm packages are required.
+
+- **Appearance Lab:** 15 themes (Midnight, OLED, Dracula, Nord, Tokyo Night, Catppuccin Mocha, Gruvbox, Everforest, Rosé Pine, Cyberpunk, Matrix, AMOLED Glass, Arctic Glass, Sunset and Minimal), live accent/background/panel/text colors, custom theme JSON import/export, glass blur and transparency controls.
+- **Effects:** independently toggleable snow, rain, floating particles, aurora, animated gradients, glass reflections, pointer glow, cursor trails, ambient lighting, stars, scanlines, typing animation and transitions. Low, Balanced and Ultra presets are starting points, not locks. Reduced Motion is respected.
+- **Command palette:** `Ctrl+Shift+P` in the desktop interface.
+- **System monitor:** CPU and RAM, plus GPU utilization/VRAM when NVIDIA `nvidia-smi` or Linux DRM sysfs exposes it.
+- **Terminal client:** streaming agent replies, Markdown/code coloring, sessions, conversation search, model selection, tool/permission prompts, mouse support, resizing and keyboard navigation. It talks to the same API and agent loop as the desktop UI.
+
+Install it from a clone:
+
+```sh
+git clone https://github.com/azer103/QwenAgent.git
+cd QwenAgent
+sh install.sh --check
+sh install.sh --yes
+```
+
+Open the desktop launcher, or start the terminal UI with `qwenagent-tui` (when `~/.local/bin` is on `PATH`) or `node tui.js`. To run only the app without installing a model, use `sh install.sh --app-only --yes` and configure an OpenAI-compatible endpoint in Settings. The terminal client starts the local backend automatically when it is not already running.
+
+`sh uninstall.sh` removes the desktop and terminal launchers only. `sh uninstall.sh --remove-app` asks for confirmation, backs up `data/` under `~/.local/share/qwenagent-backups/`, then removes the application files. Shared model caches are left alone; Git source checkouts are never deleted by the script.
+
 ## Install
 
 | | Download | Then |
