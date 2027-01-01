@@ -12,7 +12,7 @@ if [ ! -f "$APP/server.js" ] || [ ! -f "$APP/install/materiel.mjs" ]; then
   APP="$HOME/QwenAgent"; if [ ! -f "$APP/server.js" ]; then echo "Downloading QwenAgent into $APP"; mkdir -p "$APP"; curl -fsSL https://github.com/azer103/QwenAgent/archive/refs/heads/main.tar.gz | tar -xz -C "$APP" --strip-components=1; fi
 fi
  FEED=https://github.com/Niko1221/Strata/releases/download/v0.2.41
-LMS="$HOME/.lmstudio"; OS=$(uname -s); check=; apponly=; yes=; model=
+LMS="$HOME/.lmstudio"; OS=$(uname -s); check=; apponly=; yes=${QA_YES:-}; model=${QA_MODEL:-} # for the pasted line, which takes no options
 while [ $# -gt 0 ]; do case "$1" in --check) check=1 ;; --app-only) apponly=1 ;; --yes|-y) yes=1 ;; --model) model=${2:?}; shift ;; *) echo "Unknown option: $1"; exit 1 ;; esac; shift; done
 step() { printf '\n== %s\n' "$1"; }; ok() { printf '  ok    %s\n' "$1"; }; warn() { printf '  warn  %s\n' "$1"; }; die() { printf '  STOP  %s\n' "$1" >&2; exit 1; }
 # one value of the plan that materiel.mjs makes

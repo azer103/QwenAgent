@@ -1,0 +1,26 @@
+# The line of the README, pasted on a new machine without the repository. It installs what is on main.
+name: one-line install
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+env: { QA_YES: 1, QA_MODEL: petit }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - shell: powershell
+        run: irm https://raw.githubusercontent.com/azer103/QwenAgent/main/install.ps1 | iex
+      - shell: powershell
+        run: |
+          foreach ($f in 'QwenAgent.exe', 'data\settings.json') { if (-not (Test-Path "$HOME\QwenAgent\$f")) { throw "missing: $f" } }
+          if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'QwenAgent.lnk'))) { throw 'no shortcut' }
+  unix:
+    strategy: { fail-fast: false, matrix: { os: [macos-latest, ubuntu-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      # no Node.js on this machine: the installer has to bring its own
+      - run: for n in $(which -a node | sort -u); do sudo mv "$n" "$n.off"; done; ! command -v node
+      - run: curl -fsSL https://raw.githubusercontent.com/azer103/QwenAgent/main/install.sh | sh
+      - run: test -s ~/QwenAgent/data/settings.json && ~/QwenAgent/data/node/bin/node --version

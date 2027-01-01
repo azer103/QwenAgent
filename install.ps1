@@ -22,6 +22,9 @@ if (-not $PSScriptRoot) {
     & powershell -NoProfile -ExecutionPolicy Bypass -File "$app\install.ps1"
     return
 }
+# The pasted line takes no options: these two variables do it. QA_YES=1 is -Yes, QA_MODEL is -Model.
+if ($env:QA_YES) { $Yes = $true }
+if ($env:QA_MODEL) { $Model = $env:QA_MODEL }
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 # The Strata release all the speeds in the README were measured with.
 $feed = 'https://github.com/Niko1221/Strata/releases/download/v0.2.41'
