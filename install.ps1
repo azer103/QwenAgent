@@ -57,13 +57,12 @@ if (-not $AppOnly) {
     $plan = $plan | ConvertFrom-Json
     if ($plan.gpu) { Ok "$($plan.gpu)$(if ($plan.vram) { ", $($plan.vram) GB" })" } else { Warn 'No graphics card found: the processor will do the work, slowly.' }
     Ok "$($plan.ram) GB of RAM"
-    $installed = Get-ChildItem (Join-Path $lms 'models\qwen4-35b-a3b') -Recurse -Filter 'trunk40-*.gguf' -ErrorAction SilentlyContinue
     $free = [math]::Round((Get-PSDrive (Split-Path $lms -Qualifier).TrimEnd(':')).Free / 1GB)
-    if ($plan.modele -eq 'qwen4' -and -not $installed -and $free -lt $plan.disque -and -not $Model) {
+    if ($plan.modele -eq 'qwen4' -and $free + $plan.deja -lt $plan.disque -and -not $Model) {
         Warn "$free GB free: Qwen4 35B needs $($plan.disque) GB while it is being prepared. Taking the 9B model instead."
         $plan = & node (Join-Path $PSScriptRoot 'install\materiel.mjs') --json --model ornith | ConvertFrom-Json
     }
-    if (-not $installed -and $free -lt $plan.disque) { Die "$free GB free. $($plan.nom) needs about $($plan.disque) GB." }
+    if ($free + $plan.deja -lt $plan.disque) { Die "$free GB free. $($plan.nom) needs about $($plan.disque) GB." }
     Ok "$free GB free on disk"
     Ok "model for this computer: $($plan.nom), $($plan.go) GB to download"
     if ($plan.modele -eq 'qwen4' -and -not $plan.teste) { Warn 'This kind of card was not tested by the author. If Qwen4 35B does not start, a smaller model is installed instead.' }

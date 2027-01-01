@@ -4,7 +4,11 @@
 // Le français si Windows, macOS ou Linux est en français, l'anglais sinon. Réglages > Général permet de choisir (langue : 'fr' ou 'en').
 const fs = require('fs'), path = require('path'), Module = require('module');
 const choisie = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data/settings.json'), 'utf8')).langue; } catch {} })();
-const LANGUE = ['fr', 'en'].includes(choisie) ? choisie : /^fr/i.test(process.env.LC_ALL || Intl.DateTimeFormat().resolvedOptions().locale) ? 'fr' : 'en';
+const LANGUE = ['fr', 'en'].includes(choisie) ? choisie : /^fr/i.test(systeme()) ? 'fr' : 'en';
+function systeme() { // ouverte par son icône, une appli Mac ne reçoit pas la langue : on la demande
+  if (process.platform === 'darwin') try { return require('child_process').execFileSync('defaults', ['read', '-g', 'AppleLocale'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch {}
+  return process.env.LC_ALL || Intl.DateTimeFormat().resolvedOptions().locale;
+}
 let motif, T; const cache = new Map();
 function enAnglais(code) {
   if (!T) { T = JSON.parse(fs.readFileSync(path.join(__dirname, 'en.json'), 'utf8')); motif = new RegExp('(?<=[\'"`>}])(' + Object.keys(T.textes).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/'/g, "\\\\?'")).join('|') + ')(?=[\'"`<]|\\$\\{)', 'g'); }

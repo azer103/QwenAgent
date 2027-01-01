@@ -42,7 +42,13 @@ export function choisit(h, force) {
   return { modele, ...MODELES[modele], moteur, backend, reglage, version, ctx, gpu: g.nom, marque: g.marque, vram: g.vram, ram: h.ram, teste: reglage === 'rapide' && h.os === 'win32' };
 }
 
+// What an interrupted install already left on the disk, in GB: it does not have to be free any more.
+function deja(c) {
+  let n = 0; const L = path.join(os.homedir(), '.lmstudio'), compte = d => { try { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) compte(p); else n += fs.statSync(p).size; } } catch {} };
+  const sous = d => { try { return fs.readdirSync(path.join(L, d)).map(x => path.join(L, d, x)); } catch { return []; } }; if (c.depot) compte(path.join(L, 'models', c.depot)); else [...sous('models'), ...sous('models/SC117'), ...sous('packs')].filter(p => /qwen4-35b/i.test(p)).forEach(compte); return Math.round(n / 2 ** 30);
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const a = process.argv, h = detecte(), i = a.indexOf('--model');
-  try { const c = choisit(h, i > 0 ? a[i + 1] : ''); console.log(a.includes('--json') ? JSON.stringify(c) : `${c.gpu || h.cpu}${c.vram ? `, ${c.vram} GB` : ''}, ${h.ram} GB of RAM\n-> ${c.nom} (${c.go} GB to download, ${c.moteur})`); } catch (e) { console.error(e.message); process.exit(1); }
+  try { const c = choisit(h, i > 0 ? a[i + 1] : ''); console.log(a.includes('--json') ? JSON.stringify({ ...c, deja: deja(c) }) : `${c.gpu || h.cpu}${c.vram ? `, ${c.vram} GB` : ''}, ${h.ram} GB of RAM\n-> ${c.nom} (${c.go} GB to download, ${c.moteur})`); } catch (e) { console.error(e.message); process.exit(1); }
 }

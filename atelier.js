@@ -63,7 +63,7 @@ module.exports = ({ APP, DATA, log, readJSON, writeJSON, reglages, previens, par
   function ouvre({ cwd, shell, c = 100, r = 30 } = {}) {
     if (terms.size >= 12) throw dit('Déjà 12 terminaux ouverts : fermes-en un.');
     const id = 't' + ++nT, dir = cwd && fs.existsSync(cwd) ? path.resolve(cwd) : reglages().cwd, quoi = SHELLS[shell] ? shell : Object.keys(SHELLS)[0], s = SHELLS[quoi], env = { ...process.env, TERM: 'xterm-256color', COLORTERM: 'truecolor' }; c = Math.max(20, Math.min(500, c | 0)); r = Math.max(4, Math.min(200, r | 0));
-    const p = WIN ? spawn(path.join(APP, 'Terminal.exe'), [String(c), String(r), `"${dir.replace(/\\$/, '\\.')}"`, s.cmd || `"${s.exe}" ${s.args}`], { windowsVerbatimArguments: true, windowsHide: true, env }) : spawn('script', process.platform === 'darwin' ? ['-q', '/dev/null', process.env.SHELL || 'zsh'] : ['-qfc', process.env.SHELL || 'bash', '/dev/null'], { cwd: dir, env });
+    const p = WIN ? spawn(path.join(APP, 'Terminal.exe'), [String(c), String(r), `"${dir.replace(/\\$/, '\\.')}"`, s.cmd || `"${s.exe}" ${s.args}`], { windowsVerbatimArguments: true, windowsHide: true, env }) : spawn(process.platform === 'darwin' ? 'sh' : 'script', process.platform === 'darwin' ? ['-c', 'cat -u | script -q /dev/null "$0"', process.env.SHELL || 'zsh'] : ['-qfc', process.env.SHELL || 'bash', '/dev/null'], { cwd: dir, env });
     const t = { id, p, e: new Ecran(c, r), subs: new Set(), shell: quoi, nom: s.nom, cwd: dir }, dec = new StringDecoder('utf8'); terms.set(id, t); let err = '';
     p.stdout.on('data', d => {
       t.e.ecris(dec.write(d)); for (const x of t.subs) x.dit(d);

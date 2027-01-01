@@ -9,12 +9,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 24 }
       - run: node --check server.js && node install/test.mjs && node install/test-maj.mjs
-      - run: node install/test-atelier.mjs
-        if: runner.os != 'macOS'
       - name: check and app (Windows)
         if: runner.os == 'Windows'
         shell: powershell
@@ -25,6 +23,8 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           node install/leger.mjs --model petit
           if ($LASTEXITCODE) { exit 1 }
+      - run: node install/test-atelier.mjs
+        if: runner.os == 'Windows' # it drives PowerShell
       - name: install (macOS, Linux)
         if: runner.os != 'Windows'
         run: sh install.sh --check && sh install.sh --yes --model petit

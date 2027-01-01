@@ -33,11 +33,11 @@ ok "Node.js $(node --version)"
 if [ -z "$apponly" ]; then
   plan=$(node "$APP/install/materiel.mjs" --json --model "$model") || die 'This model does not run on this computer. Run again without --model.'
   free=$(df -Pk "$HOME" | awk 'NR==2 { print int($4 / 1048576) }')
-  if [ "$(val modele)" = qwen4 ] && [ "$free" -lt "$(val disque)" ] && [ -z "$model" ] && [ ! -d "$LMS/models/qwen4-35b-a3b" ]; then
+  if [ "$(val modele)" = qwen4 ] && [ $((free + $(val deja))) -lt "$(val disque)" ] && [ -z "$model" ]; then
     warn "$free GB free: Qwen4 35B needs $(val disque) GB while it is being prepared. Taking the 9B model instead."; plan=$(node "$APP/install/materiel.mjs" --json --model ornith)
   fi
   gpu=$(val gpu); if [ -n "$gpu" ]; then ok "$gpu"; else warn 'No graphics card found: the processor will do the work, slowly.'; fi
-  ok "$(val ram) GB of RAM"; [ "$free" -ge "$(val disque)" ] || [ -d "$LMS/models/qwen4-35b-a3b" ] || die "$free GB free. $(val nom) needs about $(val disque) GB."
+  ok "$(val ram) GB of RAM"; [ $((free + $(val deja))) -ge "$(val disque)" ] || die "$free GB free. $(val nom) needs about $(val disque) GB."
   ok "$free GB free on disk"; ok "model for this computer: $(val nom), $(val go) GB to download"
   [ "$(val modele)" != qwen4 ] || warn 'The author only tested Qwen4 35B on Windows. If it does not start here, a smaller model is installed instead.'
 fi

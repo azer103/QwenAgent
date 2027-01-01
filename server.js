@@ -965,7 +965,7 @@ function openWindow() {
   else if (WIN) lance('cmd.exe', ['/c', 'start', '', url]); else lance(MAC ? 'open' : 'xdg-open', [url]);
 }
 
-if (!WIN) for (const s of ['SIGINT', 'SIGTERM']) process.on(s, shutdown); // Ctrl+C rend la mémoire du modèle
+if (!WIN) for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, shutdown); // Ctrl+C rend la mémoire du modèle
 server.on('error', e => { if (e.code === 'EADDRINUSE') { openWindow(); process.exit(0); } log('listen', e.stack); process.exit(1); });
 // Les terminaux et le navigateur : de sa page seulement, un autre site ouvert dans un navigateur aurait le droit d'essayer.
 const TUYAUX = { '/api/term': atelier.branche, '/api/nav/vue': nav.branche, '/api/nav/hote': nav.brancheHote };
