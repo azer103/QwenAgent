@@ -32,6 +32,18 @@ QwenAgent reads and edits your files, runs commands, tests the web pages it writ
 
 ## Install
 
+| | Download | Then |
+|---|---|---|
+| **Windows** | [QwenAgent-Setup.exe](https://github.com/azer103/QwenAgent/releases/latest/download/QwenAgent-Setup.exe) | Double-click. If a blue window says Windows protected your PC: **More info**, then **Run anyway**. |
+| **Mac** | [QwenAgent-Mac.dmg](https://github.com/azer103/QwenAgent/releases/latest/download/QwenAgent-Mac.dmg) | Open it and double-click **Install QwenAgent**. If macOS blocks it: **System Settings > Privacy & Security > Open Anyway**. |
+| **Linux** | [QwenAgent-Linux.sh](https://github.com/azer103/QwenAgent/releases/latest/download/QwenAgent-Linux.sh) | In a terminal: `sh QwenAgent-Linux.sh` |
+
+These warnings appear because the files are not signed (a certificate costs money every year). GitHub builds them from the code of this repository and tries them on a new machine before they are published.
+
+### Or paste one line
+
+It does the same thing, without those warnings.
+
 **Windows.** Open PowerShell (Windows key, type `powershell`, Enter), paste this line and press Enter:
 
 ```powershell
@@ -44,9 +56,9 @@ irm https://raw.githubusercontent.com/azer103/QwenAgent/main/install.ps1 | iex
 curl -fsSL https://raw.githubusercontent.com/azer103/QwenAgent/main/install.sh | sh
 ```
 
-That's all. The installer looks at your graphics card and memory, tells you which model it will take, and asks before it downloads. The app goes into the `QwenAgent` folder of your user, with a shortcut. No administrator rights. If it stops, paste the same line again: finished steps are kept.
+That's all. The installer looks at your graphics card and memory, tells you which model it will take, and asks before it downloads. The app goes into the `QwenAgent` folder of your user, with a shortcut. No administrator rights. If it stops, start it again: finished steps are kept.
 
-**Without a terminal (Windows):** [download the ZIP](https://github.com/azer103/QwenAgent/archive/refs/heads/main.zip), unzip it into a folder you will keep, then double-click `Install.cmd`.
+**To choose the folder (Windows):** [download the ZIP](https://github.com/azer103/QwenAgent/archive/refs/heads/main.zip), unzip it into a folder you will keep, then double-click `Install.cmd`.
 
 <details><summary><b>With an AI agent</b> (Claude Code, Codex, Cursor…)</summary>
 
@@ -172,7 +184,7 @@ This is a small test: it would not show a small loss. With both setups, this 2-b
 
 | What you see | What to do |
 |---|---|
-| The install line is refused | Download the ZIP and double-click `Install.cmd`. |
+| The install line or `QwenAgent-Setup.exe` is refused | Download the ZIP and double-click `Install.cmd`. |
 | Windows says "unknown publisher" | The app is not signed: the installer builds it on your PC from the code of this repository. |
 | The model does not start | Read `data/app.log` and `data/strata.log`. Close games and other programs that use the card. |
 | It is slower than expected | Browsers, Discord and animated wallpapers take graphics memory. Close them, then restart the model. |

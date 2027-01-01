@@ -53,6 +53,7 @@ Do not close the user's programs to free graphics memory, and do not turn on pho
 - No npm packages. Comments and interface text are in French.
 - `.gitignore` ignores everything not listed in it. Add a line there for each new top-level file.
 - Checks: `node --check server.js`, `node install/test.mjs`, `node install/test-atelier.mjs` and `node install/test-maj.mjs`. GitHub runs them on Windows, macOS and Linux, and installs the small model there.
+- The downloads of the release page (`native/Setup.cs`, `install/installeur.sh`) only fetch and start the installer, so they always install what is on `main`. `.github/workflows/release.yml` builds them, runs them and adds them to the latest release.
 - Publish a version: change `version`, `fr` and `en` in `version.json` in the same push. Without a higher number, nobody is told.
 - New or changed French text on screen: add it to `en.json` (`textes`: the whole sentence between quotes, tags or `${}`; `brut`: a piece of code, when one word alone is ambiguous). No straight quote or backtick in the English text. `test-maj.mjs` fails when a sentence of `en.json` is no longer in the code, but not when one is missing.
 - Interface: below 760 px the panels become full pages with a bar at the bottom. Look at both sizes after a change, and type in it with a real keyboard: a comment in the middle of a line once turned every letter into a shortcut, and no script saw it.
