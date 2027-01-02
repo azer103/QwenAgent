@@ -39,6 +39,8 @@ jobs:
     container: node:${{ matrix.node }}-bookworm
     steps:
       - uses: actions/checkout@v5
+      # the checkout belongs to another user inside the container: git refuses it without this
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - run: sh -n install.sh && sh -n uninstall.sh && sh -n install/installeur.sh
       - run: for f in *.js install/*.mjs; do node --check "$f" || exit 1; done
       - run: node install/test.mjs && node install/test-maj.mjs && node install/test-linux-ui.mjs && node --test install/test-fixes.mjs
