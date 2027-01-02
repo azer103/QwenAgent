@@ -1,6 +1,6 @@
 // The smaller models, with llama.cpp, for the computers Qwen4 35B does not fit.
 //   node install/leger.mjs [--model ornith|petit]     called by install.ps1 and install.sh; safe to run again, downloads continue where they stopped
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawnSync, execFileSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url'; import { detecte, choisit } from './materiel.mjs';
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawnSync, execFileSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { detecte, choisit } from './materiel.mjs';
 const APP = path.dirname(path.dirname(fileURLToPath(import.meta.url))), DATA = process.env.QA_DATA || path.join(APP, 'data'), LMS = path.join(os.homedir(), '.lmstudio/models'), WIN = process.platform === 'win32', EXE = WIN ? 'llama-server.exe' : 'llama-server';
 const VERSION = 'b13880', BASE = `https://github.com/ggml-org/llama.cpp/releases/download/${VERSION}/`;
 // name -> SHA-256, from the release page
@@ -17,8 +17,10 @@ const PAQUETS = {
 };
 const sha = f => { const h = createHash('sha256'), fd = fs.openSync(f, 'r'), b = Buffer.alloc(1 << 22); for (let n; (n = fs.readSync(fd, b)) > 0;) h.update(b.subarray(0, n)); fs.closeSync(fd); return h.digest('hex'); };
 // IPv4 first: where IPv6 to Hugging Face is broken, a download crawls for hours.
-function prend(url, f, somme) {
+export function prend(url, f, somme, taille) {
   if (fs.existsSync(f) && sha(f) === somme) return; fs.mkdirSync(path.dirname(f), { recursive: true }); const tmp = f + '.part';
+  // A complete but wrong .part can not be resumed: curl would fail on it for ever.
+  if (taille && fs.existsSync(tmp) && fs.statSync(tmp).size >= taille && sha(tmp) !== somme) fs.rmSync(tmp);
   for (const ip of ['-4', '']) { const r = spawnSync(WIN ? 'curl.exe' : 'curl', [...(ip ? [ip] : []), '-L', '--fail', '--progress-bar', '--retry', '5', '-C', '-', '-o', tmp, url], { stdio: 'inherit' }); if (r.error) throw new Error('curl was not found.'); if (!r.status || fs.existsSync(tmp) && sha(tmp) === somme) break; if (!ip) throw new Error('The download stopped. Run the installer again: it continues where it stopped.'); }
   if (sha(tmp) !== somme) { fs.rmSync(tmp); throw new Error(path.basename(f) + ' is damaged. Run the installer again.'); } fs.renameSync(tmp, f);
 }
@@ -34,8 +36,9 @@ function carte(exe) {
   const l = [...r.stdout.matchAll(/^\s+(\w+\d+): (.+) \((\d+) MiB/gm)].map(m => ({ id: m[1], nom: m[2], mo: +m[3] })), vraies = l.filter(x => !/Iris|UHD|HD Graphics|Radeon(\(TM\))? Graphics|llvmpipe|Paravirtual/i.test(x.nom)); return (vraies.length ? vraies : l.filter(x => !/llvmpipe|Paravirtual/i.test(x.nom))).sort((a, b) => b.mo - a.mo)[0] || '';
 }
 
-const dit = t => console.log('  ' + t), i = process.argv.indexOf('--model'), seul = process.argv.includes('--moteur'), c = choisit(detecte(), seul ? 'petit' : i > 0 ? process.argv[i + 1] : ''); // --moteur: only the engine, for a model added from the app, which writes the settings itself
-try {
+const dit = t => console.log('  ' + t), i = process.argv.indexOf('--model');
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) try {
+  const seul = process.argv.includes('--moteur'), c = choisit(detecte(), seul ? 'petit' : i > 0 ? process.argv[i + 1] : ''); // --moteur: only the engine, for a model added from the app, which writes the settings itself
   if (c.modele === 'qwen4') throw new Error('Qwen4 35B is installed by install.ps1 or install.sh.');
   // A driver that is missing or too old: the next engine in the list, and the processor at worst.
   let exe, gpu; for (const q of [...new Set([c.moteur, ...(c.moteur === 'cuda' ? ['vulkan'] : []), 'cpu'])]) { dit(`llama.cpp ${VERSION} (${q})`); const x = moteur(q); if (!x) continue; exe = x; gpu = carte(exe); if (q === 'cpu' || gpu) break; dit(`no graphics card answers with ${q}`); }
@@ -44,7 +47,7 @@ try {
   const reglages = { serverDir: path.dirname(exe), threads: Math.max(2, Math.min(8, Math.floor(os.cpus().length / 2))), llamaArgs: ['--load-mode', 'none', ...(gpu ? ['--device', gpu.id] : ['--device', 'none'])] };
   if (seul) { console.log('MOTEUR ' + JSON.stringify(reglages)); process.exit(0); }
   dit(`${c.nom}, ${c.go} GB`);
-  const model = path.join(LMS, c.depot, c.fichier); prend(`https://huggingface.co/${c.depot}/resolve/${c.commit}/${c.fichier}`, model, c.sha256);
+  const model = path.join(LMS, c.depot, c.fichier); prend(`https://huggingface.co/${c.depot}/resolve/${c.commit}/${c.fichier}`, model, c.sha256, c.taille);
   const f = path.join(DATA, 'settings.json'); let avant = {}; try { avant = JSON.parse(fs.readFileSync(f, 'utf8')); } catch {}
   fs.writeFileSync(f, JSON.stringify({ ...avant, model, ctx: c.ctx, ...reglages }, null, 2)); dit('settings written');
 } catch (e) { console.error('  ' + e.message); process.exit(1); }
