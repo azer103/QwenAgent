@@ -10,6 +10,7 @@ const QA = path.dirname(path.dirname(fileURLToPath(import.meta.url))), R = creat
 { // quel modèle pour quelle machine
   const h = (marque, nom, vram, ram, cap = 8.6, os_ = 'win32', arch = 'x64') => choisit({ os: os_, arch, ram, cpu: '', gpus: marque ? [{ marque, nom, vram, cap }] : [] }), v = (...a) => { const c = h(...a); return [c.modele, c.moteur, c.reglage].join(' ').trim(); };
   assert.equal(v('nvidia', 'RTX 3070', 8, 16), 'qwen4 strata rapide'); assert.equal(v('nvidia', 'RTX 4090', 24, 32), 'qwen4 strata exact'); assert.equal(v('amd', 'AMD Radeon RX 7800 XT', 16, 32, 0), 'qwen4 strata strata');
+  const q = (...a) => h(...a).version; assert.match(q('nvidia', 'RTX 3080 Ti', 12, 32), /IQ3_XXS/); assert.match(q('nvidia', 'RTX 3060', 12, 16), /IQ2_S/); assert.match(q('amd', 'AMD Radeon RX 6700 XT', 12, 32, 0), /IQ2_S/);
   for (const c of JSON.parse(lit('install/machines.json'))) assert.equal(v(...c.machine), c.attendu, JSON.stringify(c.machine));
 }
 // mise à jour : une vieille copie, sans Git, voit la nouvelle version, l'installe, garde ses données et redémarre
