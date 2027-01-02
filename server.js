@@ -22,7 +22,7 @@ const DEFAULTS = {
   thinking: false, temperature: 0.6, permission: 'ask',
   cwd: fs.existsSync(path.join(HOME, 'Desktop')) ? path.join(HOME, 'Desktop') : HOME, compactAt: 0.8, maxToolOutput: 12000,
   phoneAccess: false, phonePort: 7778, previewPort: 7779,
-  consignes: '', moteur: 'https://www.google.com/search?q=', firefox: true, langue: '', maj: true, // ce qu'il veut dans chaque conversation ; la recherche du navigateur ; reprendre ses comptes de Firefox
+  consignes: '', moteur: 'https://www.google.com/search?q=', firefox: false, langue: '', maj: false, // ce qu'il veut dans chaque conversation ; la recherche du navigateur ; reprendre ses comptes de Firefox
 };
 const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 // Écrit à côté puis renomme : une coupure en pleine écriture ne perd pas la conversation.

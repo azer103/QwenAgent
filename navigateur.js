@@ -93,7 +93,7 @@ module.exports = ({ APP, DATA, log, readJSON, writeJSON, reglages, garde, GRAVE 
   function souvent(n = 12) { const par = new Map(); for (const x of pages().prepare('select url,titre,n,t from pages order by t desc limit 4000').all()) { let h; try { h = new URL(x.url).hostname.replace(/^www\./, ''); } catch { continue; } const p = par.get(h) || { h, n: 0, url: '', court: 1e9 }; p.n += x.n * (Date.now() - x.t < 30 * 864e5 ? 2 : 1); if (x.url.length < p.court) { p.court = x.url.length; p.url = new URL(x.url).origin + '/'; } par.set(h, p); } return [...par.values()].filter(p => !/^(localhost|127\.|192\.168\.|accounts\.|login\.|auth\.)/.test(p.h)).sort((a, b) => b.n - a.n).slice(0, n).map(({ h, url }) => ({ url, titre: h })); }
 
   // ---------------------------------------------------------------- reprise de Firefox. Rend des nombres, jamais les données
-  const ffActif = () => reglages().firefox !== false;
+  const ffActif = () => false; // Firefox history, tabs and session-cookie import are disabled for security.
   function prendPages(p) {
     const b = pages(), depuis = reglages().firefoxPages || 0; let n = 0, f = 0;
     copie(p, 'places.sqlite', q => {
@@ -121,7 +121,7 @@ module.exports = ({ APP, DATA, log, readJSON, writeJSON, reglages, garde, GRAVE 
     for (let i = 0; i < l.length; i += 200) { const lot = l.slice(i, i + 200); try { await cdp(id, 'Network.setCookies', { cookies: lot }); n += lot.length; } catch { for (const c of lot) try { await cdp(id, 'Network.setCookies', { cookies: [c] }); n++; } catch {} } } // un seul refusé fait échouer tout le lot
     garde('firefoxCookies', t); log('navigateur', `${n} cookies repris de Firefox sur ${l.length}`); return { cookies: n };
   }
-  async function reprend() { const p = profil(); if (!p) throw dit('Firefox n\'est pas installé sur ce PC, ou n\'a jamais servi.', 404); garde('firefoxPages', 0); const a = prendPages(p), id = etat.actif && onglet(etat.actif) ? etat.actif : nouveau('about:blank').id; await vivant(id); return { ...a, ...await prendCookies(id, true), onglets: ongletsFirefox(p).length }; }
+  async function reprend() { throw dit('L’intégration Firefox est désactivée pour des raisons de sécurité.', 403); }
 
   // ---------------------------------------------------------------- le programme qui tient les pages
   let hote = null, lance = null, arrivee = []; const demandes = new Map(); let nD = 0;
