@@ -15,7 +15,7 @@ body.qa-glass .barre,body.qa-glass .fen,body.qa-glass #regl,body.qa-glass #pal,b
 body.qa-glass #comp,body.qa-glass .bulle{background:color-mix(in srgb,var(--haut) 62%,transparent);backdrop-filter:blur(var(--qa-blur,16px)) saturate(160%);-webkit-backdrop-filter:blur(var(--qa-blur,16px)) saturate(160%);border-color:#ffffff24}
 body.qa-glass #comp,body.qa-glass .bulle,body.qa-glass .cb,body.qa-glass .dem{box-shadow:inset 0 1px 0 #ffffff1c,0 10px 38px #00000030}
 body.qa-glass #g,body.qa-glass #d{box-shadow:inset -1px 0 0 #ffffff14}
-body.qa-reflections #app:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:8;background:linear-gradient(118deg,transparent 0 32%,#ffffff08 43%,transparent 54% 100%);opacity:.55;mix-blend-mode:screen}
+body.qa-reflections #app:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:8;background:linear-gradient(118deg,transparent 0 32%,#ffffff08 43%,transparent 54% 100%);opacity:.55}
 body.qa-gradient #g{background-image:linear-gradient(115deg,color-mix(in srgb,var(--bleu) 15%,transparent),transparent 38%,color-mix(in srgb,var(--bleu2) 12%,transparent));background-size:220% 220%;animation:qa-gradient 18s ease-in-out infinite alternate}
 @keyframes qa-gradient{from{background-position:0% 50%}to{background-position:100% 50%}}
 body.qa-transitions #app button,body.qa-transitions #app .it,body.qa-transitions #app .cb{transition:background-color .16s ease,color .16s ease,border-color .16s ease,transform .16s ease}
@@ -35,3 +35,17 @@ body.qa-typing #msgs>:last-child{animation:qa-arrive .24s ease both}
 #qa-command{width:min(560px,calc(100vw - 28px));margin:12vh auto auto;border-radius:14px}#qa-command input{width:100%;padding:16px 18px;border:0;border-bottom:1px solid var(--trait);background:var(--haut);outline:0;font:15px var(--titres)}#qa-command-list{max-height:55vh;overflow:auto;padding:6px}#qa-command-list button{display:flex;gap:10px;align-items:center;width:100%;padding:10px;border-radius:8px;font-size:13px}#qa-command-list button:hover,#qa-command-list button[aria-selected=true]{background:var(--sur)}#qa-command-list small{margin-left:auto;color:var(--pale)}
 @media(max-width:760px){.qa-themes{grid-template-columns:repeat(3,minmax(0,1fr))}.qa-controls{grid-template-columns:1fr}.qa-effects-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.qa-content{padding:14px}.qa-head{padding:15px}}
 @media(prefers-reduced-motion:reduce){#qa-aurora{animation:none!important;transition:none!important}body.qa-transitions #app button,body.qa-transitions #app .it{transition:none!important}#qa-appearance *{scroll-behavior:auto!important}}
+/* Wallpaper: sits under the effects, the panels in front of it let it through. */
+#qa-wallpaper{position:absolute;inset:0;display:none;background-size:cover;background-position:center}
+body.qa-wall #qa-wallpaper{display:block}
+#qa-wallpaper.builtin{background-image:radial-gradient(circle at 78% 20%,#ffd9a0 0 6%,#ffb37a66 10%,transparent 24%),linear-gradient(172deg,transparent 0 62%,#1b3a5c 62.3% 74%,#10263f 74.3%),linear-gradient(8deg,#0b1a2c 0 24%,transparent 24.3%),linear-gradient(180deg,#2b2a6b,#8a4f9e 38%,#e9786f 58%,#f7b267 68%,#274b6d 69%)}
+#qa-effects canvas{position:absolute;inset:0}
+body.qa-wall.qa-glass #qa-effects{background:none}
+body.qa-wall.qa-glass :is(#g,#c,#d){background:color-mix(in srgb,var(--fond) calc(100% - var(--qa-glass-opacity,60%)),transparent)}
+body.qa-wall.qa-glass .barre{background:color-mix(in srgb,var(--haut) 30%,transparent)}
+body.qa-wall.qa-glass #c{text-shadow:0 1px 3px #000a}
+/* Opaque themes: the effects go over the panels, faintly, or nothing would show. */
+body:not(.qa-glass) :is(#qa-effects,#qa-glow){z-index:2}
+body:not(.qa-glass) #qa-aurora{opacity:0}
+body.qa-aurora:not(.qa-glass) #qa-aurora{opacity:.16}
+.qa-theme small{font-size:10px;color:var(--pale)}

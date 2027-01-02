@@ -818,6 +818,12 @@ async function handle(req, res) {
       return json(res, s);
     }
     if (url.pathname.startsWith('/api/photos')) return req.socket.localPort !== settings.port ? json(res, { error: 'À faire sur le PC.' }, 403) : await require('./photos.js').route(url, req, res, req.method === 'POST' ? await body(req) : null, json); // jamais par le Wi-Fi
+    if (url.pathname === '/api/wallpaper') { // le fond d'écran derrière le verre : une seule image, dans data/
+      const f = path.join(DATA, 'wallpaper');
+      const genre = b => b.subarray(0, 4).toString('hex') === '89504e47' ? 'image/png' : b.subarray(0, 3).toString('hex') === 'ffd8ff' ? 'image/jpeg' : b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP' ? 'image/webp' : ''; // lu dans le fichier, jamais cru sur parole
+      if (req.method === 'GET') { let b; try { b = fs.readFileSync(f); } catch { return json(res, { error: 'introuvable' }, 404); } res.writeHead(200, { 'content-type': genre(b), 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' }); return res.end(b); }
+      if (req.method === 'POST') { const l = []; let n = 0; for await (const d of req) { if ((n += d.length) > 15e6) return json(res, { error: 'Image trop grosse : 15 Mo au plus.' }, 413); l.push(d); } const b = Buffer.concat(l); if (!genre(b)) return json(res, { error: 'Image PNG, JPEG ou WebP seulement.' }, 400); fs.writeFileSync(f, b); return json(res, { ok: true }); }
+    }
     if (req.method !== 'POST') return json(res, { error: 'introuvable' }, 404); // une image piégée (GET) ne doit rien déclencher
     if (url.pathname === '/api/piece') { const l = []; let n = 0; for await (const d of req) { if ((n += d.length) > 1e8) return json(res, { error: 'Fichier trop gros : 100 Mo au plus.' }, 413); l.push(d); } return json(res, await atelier.piece(url.searchParams.get('id') || 'divers', url.searchParams.get('nom'), Buffer.concat(l))); }
     const b = await body(req);

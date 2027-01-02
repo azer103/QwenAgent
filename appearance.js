@@ -26,14 +26,16 @@
     sunset:{name:'Sunset',c:['#211824','#30202b','#3a2735','#4a3040','#5b3b4c','#472f3f','#68485c','#1d1420','#fff0e8','#dfc3bb','#a88988','#ff9a76','#ffc3a8','#281a22']},
     minimal:{name:'Minimal',c:['#171717','#202020','#292929','#333333','#414141','#303030','#555555','#151515','#f2f2f2','#c0c0c0','#858585','#d0d0d0','#ffffff','#111111']},
   };
+  // Not one of the 15: experimental, never the default, the only theme with translucent panels.
+  const liquid={name:'Liquid Glass',c:themes.midnight.c};
   const colorKeys=['coque','fond','haut','sur','pris','trait','trait2','code','txt','gris','pale','bleu','bleu2','encre'];
   const effects=[['snow','Snowflakes'],['rain','Rain'],['particles','Floating particles'],['aurora','Aurora background'],['gradient','Animated gradients'],['reflections','Glass reflections'],['mouseGlow','Mouse-following glow'],['cursorTrail','Cursor trail'],['ambient','Ambient lighting'],['stars','Stars'],['scanlines','Scanlines'],['typing','Typing animation'],['transitions','Smooth transitions']];
-  const defaults={theme:'midnight',preset:'balanced',blur:18,glassOpacity:35,colors:{accent:'',background:'',panel:'',text:''},effects:{aurora:true,reflections:true,ambient:true,transitions:true},customThemes:[]};
+  const defaults={theme:'midnight',preset:'balanced',blur:12,glassOpacity:60,wallpaper:'builtin',colors:{accent:'',background:'',panel:'',text:''},effects:{aurora:true,reflections:true,ambient:true,transitions:true},customThemes:[]};
   let settings={...defaults,effects:{...defaults.effects},colors:{...defaults.colors}}, saveTimer=0, frame=0, particles=[], trail=[], pointer={x:0,y:0}, lastFrame=0, metricTimer=0;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   function palette(){
     if(settings.theme?.startsWith('custom:')) return settings.customThemes.find(x=>x.id===settings.theme.slice(7))?.colors || themes.midnight.c;
-    return (themes[settings.theme] || themes.midnight).c;
+    return (settings.theme==='liquid' ? liquid : themes[settings.theme] || themes.midnight).c;
   }
   function apply(){
     const c=palette(), root=document.documentElement;
@@ -44,8 +46,12 @@
     if(custom.panel) root.style.setProperty('--haut',custom.panel);
     if(custom.text) root.style.setProperty('--txt',custom.text);
     root.style.setProperty('--qa-blur',Math.max(0,Math.min(36,Number(settings.blur)||0))+'px');
-    root.style.setProperty('--qa-glass-opacity',Math.max(0,Math.min(45,Number(settings.glassOpacity)||0))+'%');
-    document.body.classList.toggle('qa-glass',settings.glass!==false);
+    root.style.setProperty('--qa-glass-opacity',Math.max(0,Math.min(85,Number(settings.glassOpacity)||0))+'%');
+    const glass=settings.theme==='liquid';
+    document.body.classList.toggle('qa-glass',glass);
+    const wall=String(settings.wallpaper||'none'),custom_=wall.startsWith('custom:'),paper=$('#qa-wallpaper');
+    document.body.classList.toggle('qa-wall',wall!=='none'&&glass);
+    if(paper){paper.className=custom_?'custom':'builtin';paper.style.backgroundImage=custom_?`url("/api/wallpaper?v=${encodeURIComponent(wall.slice(7))}")`:'';}
     for(const [key] of effects) document.body.classList.toggle('qa-'+key,!!settings.effects?.[key] && !(reduced.matches && ['snow','rain','particles','aurora','gradient','cursorTrail','stars','typing'].includes(key)));
     renderEffects();
   }
@@ -55,17 +61,17 @@
   }
   function escHtml(s){return esc(s);}
   function swatches(c){return `<span class="qa-swatches">${[c[0],c[2],c[7],c[11]].map(x=>`<i style="background:${x}"></i>`).join('')}</span>`;}
-  function themeList(){return [...Object.entries(themes).map(([id,t])=>({id,name:t.name,c:t.c})),...(settings.customThemes||[]).map(t=>({id:'custom:'+t.id,name:t.name,c:t.colors}))];}
+  function themeList(){return [...Object.entries(themes).map(([id,t])=>({id,name:t.name,c:t.c})),...(settings.customThemes||[]).map(t=>({id:'custom:'+t.id,name:t.name,c:t.colors})),{id:'liquid',name:liquid.name,c:liquid.c,note:'Experimental · not tested'}];}
   function renderLab(){
     const modal=$('#qa-appearance'); if(!modal)return;
     const selected=settings.theme||'midnight';
-    $('#qa-themes',modal).innerHTML=themeList().map(t=>`<button class="qa-theme" data-theme="${escHtml(t.id)}" aria-pressed="${selected===t.id}">${swatches(t.c)}<b>${escHtml(t.name)}</b></button>`).join('');
+    $('#qa-themes',modal).innerHTML=themeList().map(t=>`<button class="qa-theme" data-theme="${escHtml(t.id)}" aria-pressed="${selected===t.id}">${swatches(t.c)}<b>${escHtml(t.name)}</b>${t.note?`<small>${t.note}</small>`:''}</button>`).join('');
     $('#qa-effects-grid',modal).innerHTML=effects.map(([id,label])=>`<label class="qa-effect"><input type="checkbox" data-effect="${id}" ${settings.effects?.[id]?'checked':''}><span>${label}</span></label>`).join('');
     $('#qa-preset-buttons',modal).querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed',String(settings.preset===b.dataset.preset)));
     for(const [key,id] of [['accent','#qa-accent'],['background','#qa-background'],['panel','#qa-panel'],['text','#qa-text']]) $(id,modal).value=settings.colors?.[key]||palette()[({accent:11,background:1,panel:2,text:8}[key])];
-    $('#qa-glass-on',modal).checked=settings.glass!==false;
-    $('#qa-blur-value',modal).textContent=(settings.blur??18)+' px'; $('#qa-blur',modal).value=settings.blur??18;
-    $('#qa-opacity-value',modal).textContent=(settings.glassOpacity??35)+'%'; $('#qa-opacity',modal).value=settings.glassOpacity??35;
+    modal.querySelectorAll('[data-wall]').forEach(b=>b.setAttribute('aria-pressed',String((settings.wallpaper||'none')===b.dataset.wall)));
+    $('#qa-blur-value',modal).textContent=(settings.blur??12)+' px'; $('#qa-blur',modal).value=settings.blur??12;
+    $('#qa-opacity-value',modal).textContent=(settings.glassOpacity??60)+'%'; $('#qa-opacity',modal).value=settings.glassOpacity??60;
   }
   function createUI(){
     if($('#qa-appearance'))return;
@@ -73,7 +79,7 @@
     const footer=$('#g .bas'); if(footer) footer.insertBefore(button,$('#reglB'));
     button.addEventListener('click',openLab);
     const modal=document.createElement('dialog');modal.id='qa-appearance';modal.setAttribute('aria-label','Appearance Lab');
-    modal.innerHTML=`<header class="qa-head"><div><h2>Appearance Lab</h2><p>Liquid Glass · 15 themes · Effects engine</p></div><span class="spacer"></span><button class="pt" data-close aria-label="Close">✕</button></header><div class="qa-content">
+    modal.innerHTML=`<header class="qa-head"><div><h2>Appearance Lab</h2><p>15 themes · experimental Liquid Glass · Effects engine</p></div><span class="spacer"></span><button class="pt" data-close aria-label="Close">✕</button></header><div class="qa-content">
       <section class="qa-section"><h3>Theme library</h3><div id="qa-themes" class="qa-themes"></div></section>
       <section class="qa-section"><h3>Colors and glass</h3><div class="qa-controls">
        <label class="qa-control"><span><b>Accent color</b><small>Primary actions and focus</small></span><input id="qa-accent" type="color"></label>
@@ -81,9 +87,9 @@
        <label class="qa-control"><span><b>Panel color</b><small>Sidebar and surfaces</small></span><input id="qa-panel" type="color"></label>
        <label class="qa-control"><span><b>Text color</b><small>Primary text</small></span><input id="qa-text" type="color"></label>
        <label class="qa-control"><span><b>Blur intensity <small id="qa-blur-value"></small></b><small>Backdrop blur radius</small></span><input id="qa-blur" type="range" min="0" max="36" step="1"></label>
-       <label class="qa-control"><span><b>Glass transparency <small id="qa-opacity-value"></small></b><small>Higher shows more background</small></span><input id="qa-opacity" type="range" min="0" max="45" step="1"></label>
+       <label class="qa-control"><span><b>Glass transparency <small id="qa-opacity-value"></small></b><small>Higher shows more background</small></span><input id="qa-opacity" type="range" min="0" max="85" step="1"></label>
       </div></section>
-      <section class="qa-section"><label class="qa-effect"><input type="checkbox" id="qa-glass-on"><span>Liquid Glass (translucent panels)</span></label></section>
+      <section class="qa-section"><h3>Wallpaper (Liquid Glass theme only)</h3><div class="qa-row"><button class="qa-action" data-wall="builtin">Built-in</button><button class="qa-action" id="qa-wall-pick">Choose image…</button><button class="qa-action" data-wall="none">None</button><input id="qa-wall-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></div></section>
       <section class="qa-section"><h3>Performance preset</h3><div id="qa-preset-buttons" class="qa-row"><button class="qa-action" data-preset="low">Low</button><button class="qa-action" data-preset="balanced">Balanced</button><button class="qa-action" data-preset="ultra">Ultra</button></div><p style="font-size:11px;color:var(--pale);margin-top:8px">Presets tune effect defaults. Every effect remains independently switchable.</p></section>
       <section class="qa-section"><h3>Independent effects</h3><div id="qa-effects-grid" class="qa-effects-grid"></div><p style="font-size:11px;color:var(--pale);margin-top:8px">Reduced Motion automatically pauses animated effects while keeping the interface usable.</p></section>
       <section class="qa-section"><h3>Custom themes</h3><div class="qa-row"><input id="qa-theme-name" class="ch" style="min-width:180px;flex:1" maxlength="36" placeholder="My custom theme"><button class="qa-action" id="qa-save-custom">Save current colors</button><button class="qa-action" id="qa-export">Export JSON</button><button class="qa-action" id="qa-import">Import JSON</button><input id="qa-import-file" type="file" accept="application/json,.json" hidden></div></section>
@@ -93,22 +99,25 @@
     for(const d of [modal,cmd])d.addEventListener('close',couche);
     modal.querySelector('[data-close]').onclick=()=>modal.close();modal.addEventListener('click',e=>{if(e.target===modal)modal.close();});
     $('#qa-themes',modal).addEventListener('click',e=>{const b=e.target.closest('[data-theme]');if(!b)return;settings.theme=b.dataset.theme;settings.colors={accent:'',background:'',panel:'',text:''};save();renderLab();});
-    modal.addEventListener('change',e=>{const t=e.target;if(t.id==='qa-glass-on'){settings.glass=t.checked;save();}else if(t.dataset.effect){settings.effects[t.dataset.effect]=t.checked;save();}else if(t.type==='color'){const k=({ 'qa-accent':'accent','qa-background':'background','qa-panel':'panel','qa-text':'text'})[t.id];if(k){settings.colors[k]=t.value;save();}}});
+    modal.addEventListener('change',e=>{const t=e.target;if(t.dataset.effect){settings.effects[t.dataset.effect]=t.checked;save();}else if(t.type==='color'){const k=({ 'qa-accent':'accent','qa-background':'background','qa-panel':'panel','qa-text':'text'})[t.id];if(k){settings.colors[k]=t.value;save();}}});
     for(const [id,k] of [['qa-blur','blur'],['qa-opacity','glassOpacity']]) $('#'+id,modal).addEventListener('input',e=>{settings[k]=Number(e.target.value);save();$('#'+id+'-value',modal).textContent=settings[k]+(k==='blur'?' px':'%');});
     $('#qa-preset-buttons',modal).addEventListener('click',e=>{const b=e.target.closest('[data-preset]');if(!b)return;applyPreset(b.dataset.preset);renderLab();});
     $('#qa-save-custom',modal).onclick=()=>{const name=$('#qa-theme-name',modal).value.trim()||'Custom theme';const c=colorKeys.map((k,i)=>getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim()||palette()[i]);const id='c'+Date.now().toString(36);settings.customThemes=[...(settings.customThemes||[]),{id,name,colors:c}].slice(-20);settings.theme='custom:'+id;settings.colors={accent:'',background:'',panel:'',text:''};save();renderLab();};
+    modal.querySelectorAll('[data-wall]').forEach(b=>b.onclick=()=>{settings.wallpaper=b.dataset.wall;if(b.dataset.wall!=='none')settings.theme='liquid';save();renderLab();});
+    $('#qa-wall-pick',modal).onclick=()=>$('#qa-wall-file',modal).click();$('#qa-wall-file',modal).onchange=pickWallpaper;
     $('#qa-export',modal).onclick=exportTheme;$('#qa-import',modal).onclick=()=>$('#qa-import-file',modal).click();$('#qa-import-file',modal).onchange=importTheme;
     cmd.addEventListener('click',e=>{if(e.target===cmd)cmd.close();});$('#qa-command-input',cmd).addEventListener('input',renderCommands);$('#qa-command-input',cmd).addEventListener('keydown',e=>{const items=[...$('#qa-command-list',cmd).querySelectorAll('button')];let i=items.findIndex(b=>b.getAttribute('aria-selected')==='true');if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();i=(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;items.forEach((b,j)=>b.setAttribute('aria-selected',String(j===i)));items[i]?.scrollIntoView({block:'nearest'});}else if(e.key==='Enter'){e.preventDefault();items[i<0?0:i]?.click();}});
   }
   function applyPreset(name){
-    const presets={low:{blur:4,glassOpacity:10,density:.2,effects:{aurora:false,gradient:false,reflections:false,mouseGlow:false,cursorTrail:false,ambient:false,snow:false,rain:false,particles:false,stars:false,scanlines:false,typing:false,transitions:false}},balanced:{blur:18,glassOpacity:35,density:.55,effects:{aurora:true,gradient:false,reflections:true,mouseGlow:false,cursorTrail:false,ambient:true,snow:false,rain:false,particles:false,stars:false,scanlines:false,typing:true,transitions:true}},ultra:{blur:28,glassOpacity:45,density:1,effects:{aurora:true,gradient:true,reflections:true,mouseGlow:true,cursorTrail:true,ambient:true,snow:true,rain:false,particles:true,stars:true,scanlines:false,typing:true,transitions:true}}};
+    const presets={low:{blur:4,glassOpacity:30,density:.2,effects:{aurora:false,gradient:false,reflections:false,mouseGlow:false,cursorTrail:false,ambient:false,snow:false,rain:false,particles:false,stars:false,scanlines:false,typing:false,transitions:false}},balanced:{blur:12,glassOpacity:60,density:.55,effects:{aurora:true,gradient:false,reflections:true,mouseGlow:false,cursorTrail:false,ambient:true,snow:false,rain:false,particles:false,stars:false,scanlines:false,typing:true,transitions:true}},ultra:{blur:20,glassOpacity:75,density:1,effects:{aurora:true,gradient:true,reflections:true,mouseGlow:true,cursorTrail:true,ambient:true,snow:true,rain:false,particles:true,stars:true,scanlines:false,typing:true,transitions:true}}};
     const p=presets[name]||presets.balanced;settings.preset=name;settings.blur=p.blur;settings.glassOpacity=p.glassOpacity;settings.density=p.density;settings.effects={...p.effects};save();
   }
   const couche=()=>document.dispatchEvent(new Event('couche')); // the built-in browser lies over the page: it must step aside
   function openLab(){const m=$('#qa-appearance');if(!m)return;renderLab();if(!m.open)m.showModal();couche();pollMetrics();}
   function exportTheme(){const data={format:'qwenagent-theme',version:1,name:themeList().find(t=>t.id===settings.theme)?.name||'Custom theme',colors:colorKeys.map((k,i)=>getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim()||palette()[i])};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qwenagent-theme.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
   async function importTheme(e){const f=e.target.files?.[0];e.target.value='';if(!f)return;if(f.size>65536)return alert('Theme files must be smaller than 64 KiB.');try{const d=JSON.parse(await f.text()),c=d.colors;if(d.format!=='qwenagent-theme'||!Array.isArray(c)||c.length!==14||c.some(x=>typeof x!=='string'||!/^#[0-9a-f]{6}$/i.test(x)))throw new Error('Unsupported theme format or invalid colors.');const id='c'+Date.now().toString(36);settings.customThemes=[...(settings.customThemes||[]),{id,name:String(d.name||'Imported theme').slice(0,36),colors:c}].slice(-20);settings.theme='custom:'+id;settings.colors={accent:'',background:'',panel:'',text:''};save();renderLab();}catch(err){alert('Could not import theme: '+err.message);}}
-  function commands(){const list=[['Open Appearance Lab','Open theme, glass and effect settings',openLab],['Toggle Liquid Glass','Switch translucent surfaces on or off',()=>{settings.glass=settings.glass===false;save();renderLab();}],...effects.map(([id,label])=>['Toggle '+label,'Enable or disable '+label,()=>{settings.effects[id]=!settings.effects[id];save();}]),...['low','balanced','ultra'].map(p=>['Performance: '+p,'Apply '+p+' effect preset',()=>{applyPreset(p);renderLab();}]),...Object.entries(themes).map(([id,t])=>['Theme: '+t.name,'Switch to '+t.name,()=>{settings.theme=id;settings.colors={accent:'',background:'',panel:'',text:''};save();renderLab();}]),['New conversation','Start a new chat',()=>$('#neuf')?.click()],['Focus message input','Jump to the composer',()=>$('#inp')?.focus()]];return list;}
+  async function pickWallpaper(e){const f=e.target.files?.[0];e.target.value='';if(!f)return;try{const r=await fetch('/api/wallpaper',{method:'POST',body:f});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||r.statusText);settings.wallpaper='custom:'+Date.now();settings.theme='liquid';save();renderLab();}catch(err){alert('Could not set the wallpaper: '+err.message);}}
+  function commands(){const list=[['Open Appearance Lab','Open theme, glass and effect settings',openLab],['Theme: Liquid Glass (experimental)','Translucent panels, not tested',()=>{settings.theme='liquid';save();renderLab();}],...effects.map(([id,label])=>['Toggle '+label,'Enable or disable '+label,()=>{settings.effects[id]=!settings.effects[id];save();}]),...['low','balanced','ultra'].map(p=>['Performance: '+p,'Apply '+p+' effect preset',()=>{applyPreset(p);renderLab();}]),...Object.entries(themes).map(([id,t])=>['Theme: '+t.name,'Switch to '+t.name,()=>{settings.theme=id;settings.colors={accent:'',background:'',panel:'',text:''};save();renderLab();}]),['New conversation','Start a new chat',()=>$('#neuf')?.click()],['Focus message input','Jump to the composer',()=>$('#inp')?.focus()]];return list;}
   function renderCommands(){const q=$('#qa-command-input').value.toLowerCase(),l=commands().filter(x=>(x[0]+' '+x[1]).toLowerCase().includes(q)).slice(0,24);$('#qa-command-list').innerHTML=l.map((x,i)=>`<button data-index="${i}" aria-selected="${i===0}"><span>${esc(x[0])}</span><small>${esc(x[1])}</small></button>`).join('');$('#qa-command-list').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{const label=l[i][0];$('#qa-command').close();l[i][2]();});}
   function openCommands(){const d=$('#qa-command');if(!d)return;$('#qa-command-input').value='';renderCommands();d.showModal();couche();$('#qa-command-input').focus();}
   function renderEffects(){
@@ -139,6 +148,6 @@
     reduced.addEventListener?.('change',apply);document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;}else renderEffects();});
     const messages=$('#msgs');if(messages)new MutationObserver(()=>{if(settings.effects?.typing&&!reduced.matches){messages.classList.remove('qa-arrival');void messages.offsetWidth;messages.classList.add('qa-arrival');}}).observe(messages,{childList:true});
   }
-  const layer=document.createElement('div');layer.id='qa-effects';layer.setAttribute('aria-hidden','true');layer.innerHTML='<canvas id="qa-effects-canvas"></canvas><div id="qa-aurora"></div><div id="qa-scanlines"></div>';document.body.prepend(layer);const glow=document.createElement('div');glow.id='qa-glow';document.body.prepend(glow);
+  const layer=document.createElement('div');layer.id='qa-effects';layer.setAttribute('aria-hidden','true');layer.innerHTML='<div id="qa-wallpaper"></div><canvas id="qa-effects-canvas"></canvas><div id="qa-aurora"></div><div id="qa-scanlines"></div>';document.body.prepend(layer);const glow=document.createElement('div');glow.id='qa-glow';document.body.prepend(glow);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

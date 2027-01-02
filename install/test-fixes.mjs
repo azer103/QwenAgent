@@ -127,6 +127,10 @@ test('backend: answer, tool permission, engine error, delete while running', asy
   await b.api('/api/session/delete', { id }); await idle(); await wait(300);
   assert.ok(!fs.existsSync(path.join(b.dir, 'data/sessions', id + '.json')), 'deleted session came back');
   assert.deepEqual(await b.api('/api/session'), {});
+  const put = body => fetch(b.base + '/api/wallpaper', { method: 'POST', body });
+  assert.equal((await put('<svg onload=alert(1)>')).status, 400, 'only real images');
+  assert.equal((await put(Buffer.from('89504e470d0a1a0a00', 'hex'))).status, 200);
+  assert.equal((await fetch(b.base + '/api/wallpaper')).headers.get('content-type'), 'image/png');
   if (!WIN) assert.equal(fs.statSync(path.join(b.dir, 'data')).mode & 0o777, 0o700);
 });
 
@@ -183,4 +187,12 @@ test('GUI: nothing puts a filter on #app, which would stop every panel blurring 
   const css = fs.readFileSync(path.join(ROOT, 'appearance.css'), 'utf8');
   assert.doesNotMatch(css, /#app\s*\{[^}]*(?<![-\w])filter\s*:/);
   assert.match(css, /body\.qa-glass #qa-effects\{background:/);
+  assert.doesNotMatch(css, /#app[^{}]*\{[^}]*mix-blend-mode/);
+});
+
+test('GUI: Liquid Glass is an extra experimental theme, never the default', () => {
+  const js = fs.readFileSync(path.join(ROOT, 'appearance.js'), 'utf8');
+  assert.match(js, /const defaults=\{theme:'midnight'/);
+  assert.match(js, /const glass=settings\.theme==='liquid'/);
+  assert.match(js, /Experimental · not tested/);
 });

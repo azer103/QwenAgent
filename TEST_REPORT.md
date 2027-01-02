@@ -5,9 +5,9 @@ Environment: Ubuntu 24.04 container, Node 22.22, 2 threads, 8 GB RAM, no GPU, no
 ## Passed
 - `node --check` on every JS file, `sh -n` on the shell scripts
 - `install/test.mjs`, `install/test-maj.mjs`, `install/test-linux-ui.mjs`
-- `node --test install/test-fixes.mjs` (15 tests)
+- `node --test install/test-fixes.mjs` (16 tests)
 - `sh install.sh --check`
-- GUI in headless Chrome: 15 themes apply, every effect toggle, snow clears when off, glass on/off, settings survive reload, no console errors
+- GUI in headless Chrome: 15 themes apply, every effect toggle, snow clears when off, experimental Liquid Glass theme with built-in and custom wallpaper and blur, settings survive reload, no console errors
 - TUI in a real PTY against the real server and a mock engine: render, colours, cursor, resize, quit
 
 ## Pre-check results
