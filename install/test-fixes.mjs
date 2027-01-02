@@ -183,6 +183,11 @@ test('Linux install: odd path characters, idempotent, clean uninstall', { skip: 
   assert.ok(!fs.existsSync(desktop) && !fs.existsSync(tui) && fs.existsSync(path.join(app, 'server.js')));
 });
 
+test('TUI: starts the server once, never again after the user quits it', () => {
+  const js = fs.readFileSync(path.join(ROOT, 'tui.js'), 'utf8');
+  assert.equal(js.match(/connectServer\(\)/g).length, 2); // its definition and the call at startup
+});
+
 test('GUI: nothing puts a filter on #app, which would stop every panel blurring the background', () => {
   const css = fs.readFileSync(path.join(ROOT, 'appearance.css'), 'utf8');
   assert.doesNotMatch(css, /#app\s*\{[^}]*(?<![-\w])filter\s*:/);
@@ -193,6 +198,7 @@ test('GUI: nothing puts a filter on #app, which would stop every panel blurring 
 test('GUI: Liquid Glass is an extra experimental theme, never the default', () => {
   const js = fs.readFileSync(path.join(ROOT, 'appearance.js'), 'utf8');
   assert.match(js, /const defaults=\{theme:'midnight'/);
+  assert.match(js, /levels:\{\},effects:\{transitions:true\}/); // layers lie over the text when the panels are solid: opt-in only
   assert.match(js, /const glass=settings\.theme==='liquid'/);
   assert.match(js, /Experimental · not tested/);
 });

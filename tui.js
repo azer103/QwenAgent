@@ -122,7 +122,7 @@ class TerminalApp {
     await connectServer();this.state=await request('/api/state');this.mode=this.state.settings?.tuiMode||'code';
     const requested=process.argv.find((x,i)=>i>1&&process.argv[i-1]==='--session');
     if(requested)await this.openSession(requested);else if(this.state.sessions?.length){await this.openSession(this.state.sessions[0].id);}else await this.newSession(this.mode);
-    this.enableTerminal();this.status='Ready';this.render();this.refreshTimer=setInterval(()=>this.refreshState().catch(()=>{if(!this.running){this.status='Backend unreachable · retrying';this.render();connectServer().then(()=>{this.status='Reconnected';this.render();}).catch(()=>{});}}),5000);
+    this.enableTerminal();this.status='Ready';this.render();this.refreshTimer=setInterval(()=>this.refreshState().catch(()=>{if(!this.running){this.status='Backend unreachable · retrying';this.render();request('/api/ping').then(()=>{this.status='Reconnected';this.render();}).catch(()=>{});}}),5000);
   }
   enableTerminal(){
     if(!process.stdin.isTTY||!process.stdout.isTTY)throw new Error('The TUI needs an interactive terminal.');

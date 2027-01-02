@@ -31,7 +31,7 @@
   const colorKeys=['coque','fond','haut','sur','pris','trait','trait2','code','txt','gris','pale','bleu','bleu2','encre'];
   const effects=[['snow','Snowflakes'],['rain','Rain'],['particles','Floating particles'],['aurora','Aurora background'],['gradient','Animated gradients'],['reflections','Glass reflections'],['mouseGlow','Mouse-following glow'],['cursorTrail','Cursor trail'],['ambient','Ambient lighting'],['stars','Stars'],['scanlines','Scanlines'],['typing','Typing animation'],['transitions','Smooth transitions'],['frosted','Frosted glass']];
   const animated=['snow','rain','particles','aurora','gradient','cursorTrail','stars','typing'];
-  const defaults={theme:'midnight',preset:'balanced',blur:12,glassOpacity:60,wallpaper:'builtin',colors:{accent:'',background:'',panel:'',text:''},levels:{},effects:{aurora:true,reflections:true,ambient:true,transitions:true},customThemes:[]};
+  const defaults={theme:'midnight',preset:'balanced',blur:12,glassOpacity:60,wallpaper:'builtin',colors:{accent:'',background:'',panel:'',text:''},levels:{},effects:{transitions:true},customThemes:[]};
   let settings={...defaults,effects:{...defaults.effects},colors:{...defaults.colors}}, saveTimer=0, frame=0, pools={snow:[],rain:[],stars:[],particles:[]}, trail=[], testing=null, lastFrame=0, metricTimer=0;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   // Strength of one effect, 0.1 to 1, set by its slider.
