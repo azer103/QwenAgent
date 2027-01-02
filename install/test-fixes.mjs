@@ -186,7 +186,7 @@ test('Linux install: odd path characters, idempotent, clean uninstall', { skip: 
 test('GUI: nothing puts a filter on #app, which would stop every panel blurring the background', () => {
   const css = fs.readFileSync(path.join(ROOT, 'appearance.css'), 'utf8');
   assert.doesNotMatch(css, /#app\s*\{[^}]*(?<![-\w])filter\s*:/);
-  assert.match(css, /body\.qa-glass #qa-effects\{background:/);
+  assert.match(css, /body\.qa-glass #qa-back,body\.qa-frosted #qa-back\{background:/); // the backdrop the panels blur
   assert.doesNotMatch(css, /#app[^{}]*\{[^}]*mix-blend-mode/);
 });
 
@@ -195,4 +195,16 @@ test('GUI: Liquid Glass is an extra experimental theme, never the default', () =
   assert.match(js, /const defaults=\{theme:'midnight'/);
   assert.match(js, /const glass=settings\.theme==='liquid'/);
   assert.match(js, /Experimental · not tested/);
+});
+
+test('GUI: every effect has its own layer or particles, a strength slider, and the in-app test covers it', () => {
+  const js = fs.readFileSync(path.join(ROOT, 'appearance.js'), 'utf8'), css = fs.readFileSync(path.join(ROOT, 'appearance.css'), 'utf8');
+  assert.match(js, /pools=\{snow:\[\],rain:\[\],stars:\[\],particles:\[\]\}/); // snow, rain, stars and particles used to share one array
+  assert.match(js, /data-level="\$\{id\}"/);
+  const ids = [...js.match(/const effects=\[(.*)\];/)[1].matchAll(/\['(\w+)'/g)].map(m => m[1]);
+  assert.ok(ids.includes('frosted'));
+  const shown = js.match(/const shows=\{(.*)\};/)[1];
+  for (const id of ids.filter(i => !['typing', 'transitions'].includes(i))) assert.match(shown, new RegExp(`\\b${id}:`), id);
+  // the aurora switch must outweigh the rule that hides the layer
+  assert.match(css, /body\.qa-aurora #qa-back>#qa-aurora\{opacity/);
 });

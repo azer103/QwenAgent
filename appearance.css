@@ -1,27 +1,11 @@
 /* QwenAgent Appearance Lab: progressive enhancement, with a fully usable solid fallback. */
-#qa-effects{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:1}
-#qa-effects canvas{display:block;width:100%;height:100%}
-body.qa-glass #qa-effects{background:radial-gradient(circle at 10% 18%,color-mix(in srgb,var(--bleu) 46%,transparent),transparent 34%),radial-gradient(circle at 86% 12%,color-mix(in srgb,var(--bleu2) 30%,transparent),transparent 32%),radial-gradient(circle at 68% 92%,color-mix(in srgb,var(--bleu) 34%,transparent),transparent 38%)}
-body.qa-ambient #qa-effects{box-shadow:inset 0 0 140px color-mix(in srgb,var(--bleu) 24%,transparent)}
-#qa-aurora{position:absolute;inset:-18%;opacity:0;filter:blur(58px);transition:opacity .5s ease;background:radial-gradient(ellipse at 18% 28%,color-mix(in srgb,var(--bleu) 42%,transparent),transparent 42%),radial-gradient(ellipse at 78% 24%,color-mix(in srgb,var(--bleu2) 32%,transparent),transparent 38%),radial-gradient(ellipse at 54% 84%,#4fd1b540,transparent 44%);animation:qa-aurora 28s ease-in-out infinite alternate}
-body.qa-aurora #qa-aurora{opacity:.9}
-#qa-scanlines{position:absolute;inset:0;opacity:0;background:repeating-linear-gradient(0deg,#0000 0 2px,#00000018 3px 4px);mix-blend-mode:overlay}
-body.qa-scanlines #qa-scanlines{opacity:.42}
-#qa-glow{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:0;background:radial-gradient(430px circle at var(--qa-mx,50%) var(--qa-my,50%),var(--bleu) 0%,transparent 68%);filter:blur(50px);mix-blend-mode:screen;transition:opacity .25s}
-body.qa-mouseGlow #qa-glow{opacity:.12}
 #app{position:relative;z-index:1}
 body.qa-glass #g,body.qa-glass #c,body.qa-glass #d{background:color-mix(in srgb,var(--fond) calc(100% - var(--qa-glass-opacity,12%)),transparent);backdrop-filter:blur(var(--qa-blur,16px)) saturate(145%);-webkit-backdrop-filter:blur(var(--qa-blur,16px)) saturate(145%)}
 body.qa-glass .barre,body.qa-glass .fen,body.qa-glass #regl,body.qa-glass #pal,body.qa-glass .menu{backdrop-filter:blur(var(--qa-blur,16px)) saturate(150%);-webkit-backdrop-filter:blur(var(--qa-blur,16px)) saturate(150%);background:color-mix(in srgb,var(--haut) 82%,transparent)}
 body.qa-glass #comp,body.qa-glass .bulle{background:color-mix(in srgb,var(--haut) 62%,transparent);backdrop-filter:blur(var(--qa-blur,16px)) saturate(160%);-webkit-backdrop-filter:blur(var(--qa-blur,16px)) saturate(160%);border-color:#ffffff24}
 body.qa-glass #comp,body.qa-glass .bulle,body.qa-glass .cb,body.qa-glass .dem{box-shadow:inset 0 1px 0 #ffffff1c,0 10px 38px #00000030}
 body.qa-glass #g,body.qa-glass #d{box-shadow:inset -1px 0 0 #ffffff14}
-body.qa-reflections #app:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:8;background:linear-gradient(118deg,transparent 0 32%,#ffffff08 43%,transparent 54% 100%);opacity:.55}
-body.qa-gradient #g{background-image:linear-gradient(115deg,color-mix(in srgb,var(--bleu) 15%,transparent),transparent 38%,color-mix(in srgb,var(--bleu2) 12%,transparent));background-size:220% 220%;animation:qa-gradient 18s ease-in-out infinite alternate}
-@keyframes qa-gradient{from{background-position:0% 50%}to{background-position:100% 50%}}
-body.qa-transitions #app button,body.qa-transitions #app .it,body.qa-transitions #app .cb{transition:background-color .16s ease,color .16s ease,border-color .16s ease,transform .16s ease}
-body.qa-typing #msgs>:last-child{animation:qa-arrive .24s ease both}
 @keyframes qa-aurora{from{transform:translate3d(-2%,1%,0) rotate(-5deg) scale(1)}to{transform:translate3d(3%,-2%,0) rotate(7deg) scale(1.12)}}
-@keyframes qa-arrive{from{opacity:.35;transform:translateY(5px)}to{opacity:1;transform:none}}
 #qa-appearance,#qa-command{width:min(920px,calc(100vw - 32px));max-width:920px;max-height:min(88vh,900px);padding:0;border:1px solid var(--trait2);border-radius:18px;background:var(--fond);color:var(--txt);box-shadow:0 28px 100px #0009;overflow:hidden}
 #qa-appearance::backdrop,#qa-command::backdrop{background:#05070bb8;backdrop-filter:blur(8px)}
 .qa-head{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--trait);background:linear-gradient(110deg,color-mix(in srgb,var(--bleu) 12%,var(--haut)),var(--haut))}
@@ -30,7 +14,6 @@ body.qa-typing #msgs>:last-child{animation:qa-arrive .24s ease both}
 .qa-section{margin:0 0 24px}.qa-section h3{font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:var(--gris);margin:0 0 12px}.qa-themes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
 .qa-theme{min-width:0;padding:9px;border:1px solid var(--trait);border-radius:11px;background:var(--haut);text-align:left;display:flex;flex-direction:column;gap:8px}.qa-theme:hover{border-color:var(--trait2);transform:translateY(-1px)}.qa-theme[aria-pressed=true]{border-color:var(--bleu);box-shadow:0 0 0 1px var(--bleu) inset}.qa-theme b{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qa-swatches{display:flex;gap:4px}.qa-swatches i{height:22px;flex:1;border-radius:5px;border:1px solid #ffffff18}
 .qa-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.qa-control{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--trait);border-radius:10px;background:var(--haut);min-width:0}.qa-control>span{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.qa-control b{font-size:12px;font-weight:600}.qa-control small{font-size:11px;color:var(--pale)}.qa-control input[type=range]{width:118px;accent-color:var(--bleu)}.qa-control input[type=color]{width:36px;height:30px;padding:2px;border:1px solid var(--trait2);border-radius:7px;background:var(--sur)}.qa-control input[type=checkbox]{width:17px;height:17px;accent-color:var(--bleu)}
-.qa-effects-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.qa-effect{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid var(--trait);border-radius:9px;background:var(--haut);font-size:12px}.qa-effect input{accent-color:var(--bleu)}
 .qa-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.qa-action{min-height:34px;padding:7px 12px;border-radius:8px;background:var(--sur);border:1px solid var(--trait2);font-size:12px}.qa-action:hover{background:var(--pris)}.qa-action.primary{background:var(--bleu);color:var(--encre);border-color:transparent;font-weight:650}.qa-action[aria-pressed=true]{outline:1px solid var(--bleu);color:var(--bleu)}.qa-metrics{display:flex;gap:9px;flex-wrap:wrap}.qa-metric{padding:9px 12px;border-radius:9px;background:var(--haut);border:1px solid var(--trait);font-size:12px;color:var(--gris)}.qa-metric b{color:var(--txt);font-variant-numeric:tabular-nums}
 #qa-command{width:min(560px,calc(100vw - 28px));margin:12vh auto auto;border-radius:14px}#qa-command input{width:100%;padding:16px 18px;border:0;border-bottom:1px solid var(--trait);background:var(--haut);outline:0;font:15px var(--titres)}#qa-command-list{max-height:55vh;overflow:auto;padding:6px}#qa-command-list button{display:flex;gap:10px;align-items:center;width:100%;padding:10px;border-radius:8px;font-size:13px}#qa-command-list button:hover,#qa-command-list button[aria-selected=true]{background:var(--sur)}#qa-command-list small{margin-left:auto;color:var(--pale)}
 @media(max-width:760px){.qa-themes{grid-template-columns:repeat(3,minmax(0,1fr))}.qa-controls{grid-template-columns:1fr}.qa-effects-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.qa-content{padding:14px}.qa-head{padding:15px}}
@@ -39,13 +22,47 @@ body.qa-typing #msgs>:last-child{animation:qa-arrive .24s ease both}
 #qa-wallpaper{position:absolute;inset:0;display:none;background-size:cover;background-position:center}
 body.qa-wall #qa-wallpaper{display:block}
 #qa-wallpaper.builtin{background-image:radial-gradient(circle at 78% 20%,#ffd9a0 0 6%,#ffb37a66 10%,transparent 24%),linear-gradient(172deg,transparent 0 62%,#1b3a5c 62.3% 74%,#10263f 74.3%),linear-gradient(8deg,#0b1a2c 0 24%,transparent 24.3%),linear-gradient(180deg,#2b2a6b,#8a4f9e 38%,#e9786f 58%,#f7b267 68%,#274b6d 69%)}
-#qa-effects canvas{position:absolute;inset:0}
-body.qa-wall.qa-glass #qa-effects{background:none}
 body.qa-wall.qa-glass :is(#g,#c,#d){background:color-mix(in srgb,var(--fond) calc(100% - var(--qa-glass-opacity,60%)),transparent)}
 body.qa-wall.qa-glass .barre{background:color-mix(in srgb,var(--haut) 30%,transparent)}
 body.qa-wall.qa-glass #c{text-shadow:0 1px 3px #000a}
-/* Opaque themes: the effects go over the panels, faintly, or nothing would show. */
-body:not(.qa-glass) :is(#qa-effects,#qa-glow){z-index:2}
-body:not(.qa-glass) #qa-aurora{opacity:0}
-body.qa-aurora:not(.qa-glass) #qa-aurora{opacity:.16}
 .qa-theme small{font-size:10px;color:var(--pale)}
+
+/* Layers. #qa-back is behind the panels when they let it through (glass, frosted), over them otherwise. */
+#qa-effects,#qa-back,#qa-glow{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#qa-effects{z-index:3}
+#qa-back{z-index:2}
+body.qa-glass #qa-back,body.qa-frosted #qa-back{z-index:0}
+#qa-effects>*,#qa-back>*{position:absolute;inset:0}
+#qa-effects canvas{display:block;width:100%;height:100%}
+body.qa-glass #qa-back,body.qa-frosted #qa-back{background:radial-gradient(circle at 10% 18%,color-mix(in srgb,var(--bleu) 46%,transparent),transparent 34%),radial-gradient(circle at 86% 12%,color-mix(in srgb,var(--bleu2) 30%,transparent),transparent 32%),radial-gradient(circle at 68% 92%,color-mix(in srgb,var(--bleu) 34%,transparent),transparent 38%)}
+body.qa-wall.qa-glass #qa-back{background:none}
+
+#qa-back>#qa-aurora{inset:-18%;opacity:0;filter:blur(40px);transition:opacity .5s ease;background:radial-gradient(ellipse at 18% 28%,var(--bleu),transparent 44%),radial-gradient(ellipse at 78% 24%,#c36bff,transparent 40%),radial-gradient(ellipse at 54% 84%,#3fe0b8,transparent 46%);animation:qa-aurora 12s ease-in-out infinite alternate}
+body.qa-aurora #qa-back>#qa-aurora{opacity:calc(var(--qa-i-aurora,.6)*.5)}
+body.qa-aurora:is(.qa-glass,.qa-frosted) #qa-back>#qa-aurora{opacity:var(--qa-i-aurora,.6)}
+#qa-gradient{opacity:0;background:linear-gradient(115deg,var(--bleu),#c36bff 35%,#ff7a9a 65%,#3fe0b8);background-size:300% 300%;animation:qa-gradient 9s ease-in-out infinite alternate}
+body.qa-gradient #qa-gradient{opacity:calc(var(--qa-i-gradient,.6)*.3)}
+body.qa-gradient:is(.qa-glass,.qa-frosted) #qa-gradient{opacity:calc(var(--qa-i-gradient,.6)*.8)}
+#qa-reflect{opacity:0;background:linear-gradient(118deg,transparent 30%,#ffffff 45%,transparent 52%,#ffffff99 60%,transparent 68%);background-size:260% 260%;animation:qa-gradient 7s ease-in-out infinite alternate}
+body.qa-reflections #qa-reflect{opacity:calc(var(--qa-i-reflections,.6)*.2)}
+#qa-ambient{opacity:0;box-shadow:inset 0 0 120px 24px var(--bleu)}
+body.qa-ambient #qa-ambient{opacity:calc(var(--qa-i-ambient,.6)*.75)}
+#qa-scanlines{opacity:0;background:repeating-linear-gradient(0deg,#0000 0 2px,#000 2px 3px,#bcd4ff55 3px 4px)}
+body.qa-scanlines #qa-scanlines{opacity:calc(var(--qa-i-scanlines,.6)*.55)}
+#qa-glow{z-index:3;opacity:0;background:radial-gradient(340px circle at var(--qa-mx,50%) var(--qa-my,50%),var(--bleu),transparent 70%);mix-blend-mode:screen;transition:opacity .25s}
+body.qa-mouseGlow #qa-glow{opacity:calc(var(--qa-i-mouseGlow,.6)*.6)}
+
+/* Frosted glass: see-through panels, strong blur and a fine grain. The slider sets both. */
+body.qa-frosted :is(#g,#c,#d,#comp,.bulle,.barre,.menu,#regl,#pal){background-color:color-mix(in srgb,var(--haut) calc(72% - var(--qa-i-frosted,.6)*42%),transparent);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.14'/%3E%3C/svg%3E");backdrop-filter:blur(calc(6px + var(--qa-i-frosted,.6)*30px)) saturate(160%);-webkit-backdrop-filter:blur(calc(6px + var(--qa-i-frosted,.6)*30px)) saturate(160%)}
+body.qa-frosted :is(#comp,.bulle,.menu){border-color:#ffffff33;box-shadow:inset 0 1px 0 #ffffff30,0 10px 30px #0004}
+
+body.qa-transitions #app :is(button,.it,.cb){transition:background-color calc(var(--qa-i-transitions,.6)*.4s) ease,color calc(var(--qa-i-transitions,.6)*.4s) ease,border-color calc(var(--qa-i-transitions,.6)*.4s) ease,transform calc(var(--qa-i-transitions,.6)*.4s) ease}
+body.qa-typing #msgs>:last-child{animation:qa-arrive calc(.15s + var(--qa-i-typing,.6)*.5s) ease both}
+@keyframes qa-arrive{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes qa-gradient{from{background-position:0% 50%}to{background-position:100% 50%}}
+.qa-effects-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.qa-effect{display:flex;flex-direction:column;gap:6px;min-width:0}.qa-effect label{display:flex;align-items:center;gap:9px}.qa-effect input[type=range]{width:100%;accent-color:var(--bleu)}
+#qa-test-result{font-size:12px;color:var(--gris)}
+#qa-test-banner{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:12px;padding:8px 10px 8px 16px;border-radius:12px;background:var(--haut);border:1px solid var(--trait2);box-shadow:0 10px 30px #0008;font-size:13px;white-space:nowrap}
+@media(max-width:760px){.qa-effects-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#qa-test-banner{top:64px}}
+@media(prefers-reduced-motion:reduce){#qa-back>*,#qa-effects>*{animation:none!important}}
